@@ -1,12 +1,6 @@
 // client/src/App.jsx
 
 import { BrowserRouter, Routes, Route, Outlet, Link } from 'react-router-dom';
-// ログイン画面のコンポーネントをインポート
-<<<<<<< HEAD
-import LoginPage from './pages/LoginPage';
-import TestSupabaseConnection from './pages/TestSupabaseConnection';
-import CreateFamilyPage from './pages/CreateFamilyPage';
-=======
 import LoginPage from './pages/auth/LoginPage';
 import CreateFamilyPage from './pages/family/CreateFamilyPage';
 import JoinFamilyPage from './pages/family/JoinFamilyPage';
@@ -56,7 +50,7 @@ function MainLayout() {
     </div>
   );
 }
->>>>>>> b3d0c9b (ページ遷移まで)
+
 
 function App() {
   return (
@@ -67,11 +61,10 @@ function App() {
         {/* 認証前ルート */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<LoginPage />} />
-<<<<<<< HEAD
-        <Route path="/test" element={<TestSupabaseConnection />} /> 
+
+       {/*<Route path="/test" element={<TestSupabaseConnection />} /> */}
   <Route path="/create-family" element={<CreateFamilyPage />} />
-=======
->>>>>>> b3d0c9b (ページ遷移まで)
+
 
         {/* フォロー/家族作成系 */}
         <Route path="/create-family" element={<CreateFamilyPage />} />
