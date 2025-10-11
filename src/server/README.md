@@ -257,7 +257,9 @@ npm start
     "user": {
       "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
       "username": "花子",
-      "family_id": "PJGN9T"
+      "family_id": "PJGN9T",
+      "role": "母",
+      "icon_emoji": "👩" 
     },
     "posts": [
       {
@@ -486,6 +488,78 @@ npm start
 }
 ```
 
+### POST /api/posts/{post_id}/likes
+
+投稿へのいいねを作成するエンドポイントです。
+
+#### URL パラメータ
+
+- `post_id`: 投稿ID
+
+#### リクエストボディ
+
+```json
+{
+  "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456"
+}
+```
+
+#### レスポンス
+
+成功時（201）:
+```json
+{
+  "message": "Like created successfully",
+  "data": {
+    "like": {
+      "id": "like-uuid-1",
+      "post_id": "e44a6b5b-ebdb-4b84-90ab-d2d52486d691",
+      "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+      "created_at": "2024-01-15T10:30:00Z"
+    },
+    "post": {
+      "post_id": "e44a6b5b-ebdb-4b84-90ab-d2d52486d691"
+    },
+    "user": {
+      "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+      "username": "花子"
+    }
+  }
+}
+```
+
+投稿が存在しない場合（404）:
+```json
+{
+  "error": "Post not found",
+  "message": "Post with ID 'e44a6b5b-ebdb-4b84-90ab-d2d52486d691' does not exist"
+}
+```
+
+ユーザーが存在しない場合（404）:
+```json
+{
+  "error": "User not found",
+  "message": "User with ID '01f4a618-da15-4e7e-a8e4-08ff09c40456' does not exist"
+}
+```
+
+既にいいねが存在する場合（409）:
+```json
+{
+  "error": "Like already exists",
+  "message": "User has already liked this post"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
 ## テスト
 
 エンドポイントのテストを行うには：
@@ -530,6 +604,11 @@ node test-comment-create.js
 node test-comment-retrieve.js
 ```
 
+### いいね作成エンドポイントのテスト
+```bash
+node test-like-create.js
+```
+
 ## データベーステーブル
 
 このエンドポイントは以下のSupabaseテーブルを使用します：
@@ -557,4 +636,10 @@ node test-comment-retrieve.js
 - `post_id` (uuid): 投稿ID
 - `user_id` (uuid): ユーザーID
 - `text` (string): コメントテキスト
+- `created_at` (timestamp): 作成日時（自動生成）
+
+### post_likes テーブル
+- `id` (uuid): いいねID（自動生成）
+- `post_id` (uuid): 投稿ID
+- `user_id` (uuid): ユーザーID
 - `created_at` (timestamp): 作成日時（自動生成）
