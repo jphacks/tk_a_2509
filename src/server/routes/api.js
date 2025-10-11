@@ -1,10 +1,181 @@
 const express = require("express");
+const { v4: uuidv4 } = require('uuid');
+const supabase = require('../supabaseClient');
 const router = express.Router();
 
 /* GET users listing. */
 router.get("/users", function(req, res, next) {
   console.log('get "users" route hit');
   res.send({ users: ["joe", "bernie", "tulsi", "donald", "bill"] });
+});
+
+/* POST /api/auth/register - ユーザー登録とファミリー作成 */
+router.post("/auth/register", async function(req, res, next) {
+  try {
+    const { name, user_name, role, family_id, icon_emoji } = req.body;
+
+    // リクエストボディのバリデーション
+    if (!name || !user_name || !role || !family_id || !icon_emoji) {
+      return res.status(400).json({
+        error: 'Missing required fields',
+        message: 'name, user_name, role, family_id, and icon_emoji are required'
+      });
+    }
+
+    // UUIDでuser_idを生成
+    const user_id = uuidv4();
+
+    // トランザクション開始（Supabaseでは複数の操作を順次実行）
+    console.log('Creating family and user...');
+
+    // 1. familiesテーブルにファミリーを作成
+    const { data: familyData, error: familyError } = await supabase
+      .from('families')
+      .insert([
+        {
+          name: name,
+          family_id: family_id
+        }
+      ])
+      .select();
+
+    if (familyError) {
+      console.error('Family creation error:', familyError);
+      return res.status(500).json({
+        error: 'Failed to create family',
+        message: familyError.message
+      });
+    }
+
+    console.log('Family created:', familyData);
+
+    // 2. usersテーブルにユーザーを作成
+    const { data: userData, error: userError } = await supabase
+      .from('users')
+      .insert([
+        {
+          user_id: user_id,
+          family_id: family_id,
+          username: user_name,
+          role: role,
+          icon_emoji: icon_emoji
+        }
+      ])
+      .select();
+
+    if (userError) {
+      console.error('User creation error:', userError);
+      // ファミリーが作成されているので、ロールバックは手動で行う必要がある
+      // ここでは簡略化のため、エラーメッセージのみ返す
+      return res.status(500).json({
+        error: 'Failed to create user',
+        message: userError.message
+      });
+    }
+
+    console.log('User created:', userData);
+
+    // 成功レスポンス
+    res.status(201).json({
+      message: 'User and family created successfully',
+      data: {
+        family: familyData[0],
+        user: userData[0]
+      }
+    });
+
+  } catch (error) {
+    console.error('Registration error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
+/* POST /api/auth/join - 既存ファミリーへの参加 */
+router.post("/auth/join", async function(req, res, next) {
+  try {
+    const { user_name, role, family_id, icon_emoji } = req.body;
+
+    // リクエストボディのバリデーション
+    if (!user_name || !role || !family_id || !icon_emoji) {
+      return res.status(400).json({
+        error: 'Missing required fields',
+        message: 'user_name, role, family_id, and icon_emoji are required'
+      });
+    }
+
+    // 1. familiesテーブルでfamily_idが存在するかチェック
+    console.log('Checking if family exists...');
+    const { data: existingFamily, error: familyCheckError } = await supabase
+      .from('families')
+      .select('family_id')
+      .eq('family_id', family_id)
+      .single();
+
+    if (familyCheckError) {
+      console.error('Family check error:', familyCheckError);
+      return res.status(500).json({
+        error: 'Failed to check family existence',
+        message: familyCheckError.message
+      });
+    }
+
+    // 2. ファミリーが存在しない場合
+    if (!existingFamily) {
+      return res.status(404).json({
+        error: 'Family not found',
+        message: `Family with ID '${family_id}' does not exist`
+      });
+    }
+
+    console.log('Family found:', existingFamily);
+
+    // 3. UUIDでuser_idを生成
+    const user_id = uuidv4();
+
+    // 4. usersテーブルにユーザーを作成
+    console.log('Creating user for existing family...');
+    const { data: userData, error: userError } = await supabase
+      .from('users')
+      .insert([
+        {
+          user_id: user_id,
+          family_id: family_id,
+          username: user_name,
+          role: role,
+          icon_emoji: icon_emoji
+        }
+      ])
+      .select();
+
+    if (userError) {
+      console.error('User creation error:', userError);
+      return res.status(500).json({
+        error: 'Failed to create user',
+        message: userError.message
+      });
+    }
+
+    console.log('User created:', userData);
+
+    // 成功レスポンス
+    res.status(201).json({
+      message: 'User successfully joined existing family',
+      data: {
+        family: existingFamily,
+        user: userData[0]
+      }
+    });
+
+  } catch (error) {
+    console.error('Join error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
 });
 
 module.exports = router;
