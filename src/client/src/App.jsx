@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 // ログイン画面のコンポーネントをインポート
 import LoginPage from './pages/LoginPage';
 import TestSupabaseConnection from './pages/TestSupabaseConnection';
+import CreateFamilyPage from './pages/CreateFamilyPage';
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<LoginPage />} />
         <Route path="/test" element={<TestSupabaseConnection />} /> 
+  <Route path="/create-family" element={<CreateFamilyPage />} />
 
         {/* 今後、TimelinePageなどの認証後ルートをここに追加していきます */}
         

@@ -6,7 +6,7 @@ function Input({ label, type = 'text', value, onChange, placeholder, required = 
     width: '100%',
     boxSizing: 'border-box', // paddingを含めて幅100%にする
     margin: '8px 0 15px 0',
-    border: '1px solid #ddd',
+    border: '1px solid var(--color-surface)',
     borderRadius: '4px',
     fontSize: '16px',
   };
@@ -15,7 +15,7 @@ function Input({ label, type = 'text', value, onChange, placeholder, required = 
     display: 'block',
     fontWeight: 'bold',
     marginBottom: '5px',
-    color: '#333'
+    color: 'var(--color-text)'
   };
 
   return (

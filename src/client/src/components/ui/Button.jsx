@@ -1,34 +1,35 @@
 // client/src/components/ui/Button.jsx
 
 function Button({ children, onClick, type = 'primary', disabled = false }) {
-  // ボタンの基本スタイル
+  // ボタンの基本スタイル（CSS variables を利用）
   const baseStyle = {
     padding: '10px 20px',
     borderRadius: '8px',
     border: 'none',
     cursor: disabled ? 'not-allowed' : 'pointer',
-    opacity: disabled ? 0.6 : 1, // disabled の場合は薄くする
+    opacity: disabled ? 0.6 : 1,
     fontSize: '16px',
     fontWeight: 'bold',
-    width: '100%', // フォーム内で使いやすいように幅100%に設定
+    width: '100%',
     margin: '10px 0',
-    transition: 'background-color 0.2s'
+    transition: 'background-color 0.2s',
+    fontFamily: 'var(--font-sans)'
   };
 
-  // type に応じた色の定義
+  // type に応じた色の定義（CSS 変数を使う）
   const typeStyles = {
-    primary: { // 赤系のメインカラー (ログインボタンなど)
-      backgroundColor: '#E74C3C', 
+    primary: {
+      backgroundColor: 'var(--color-primary)',
       color: 'white',
     },
-    secondary: { // 青系の決定ボタンやサブアクション
-      backgroundColor: '#3498DB', 
+    secondary: {
+      backgroundColor: 'var(--color-accent)',
       color: 'white',
     },
-    outline: { // 外枠だけのボタン
+    outline: {
       backgroundColor: 'white',
-      color: '#E74C3C',
-      border: '2px solid #E74C3C',
+      color: 'var(--color-primary)',
+      border: '2px solid var(--color-primary)'
     }
   };
 
