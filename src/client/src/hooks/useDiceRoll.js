@@ -1,42 +1,48 @@
-// client/src/hooks/useDiceRoll.js (バックエンド不使用版)
+// client/src/hooks/useDiceRoll.js (修正版)
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react'; // useEffect を追加
 
-// ★ APIのインポートを削除
-
-const ANIMATION_DURATION = 5000; // アニメーション時間 (5秒)
-const MAX_VALUE = 6; // サイコロの最大値
+const ANIMATION_DURATION = 2000; // アニメーション時間 (2秒で十分)
+const MAX_VALUE = 6;
 
 const useDiceRoll = () => {
   const [result, setResult] = useState(null);
   const [isRolling, setIsRolling] = useState(false);
-  const [spinCount, setSpinCount] = useState(0); 
+  const [currentDisplay, setCurrentDisplay] = useState(1); // ★現在表示する数字
 
-  const startRoll = () => { // ★ async を削除
+  // 回転中の数字の切り替えロジック
+  useEffect(() => {
+    let intervalId;
+    if (isRolling) {
+      // 50msごとに数字をランダムに切り替える
+      intervalId = setInterval(() => {
+        // 1から6のランダムな数字をセット
+        setCurrentDisplay(Math.floor(Math.random() * MAX_VALUE) + 1);
+      }, 50);
+    }
+    // コンポーネントがクリーンアップされるときや isRolling が false になるときにインターバルを解除
+    return () => clearInterval(intervalId);
+  }, [isRolling]);
+
+  const startRoll = () => {
     if (isRolling) return;
 
     setIsRolling(true);
     setResult(null);
-    setSpinCount(c => c + 1); // 新しい回転セッションを開始
 
-    // ★ 1. クライアント側で最終結果を決定
+    // 1. 最終結果を決定
     const finalResult = Math.floor(Math.random() * MAX_VALUE) + 1;
-    
-    // 2. アニメーション継続中（5秒後）に実行される処理
+
+    // 2. 2秒間 (2000ms) 回転させた後、停止して結果を表示
     setTimeout(() => {
-      // 5秒後に回転を停止
-      setIsRolling(false); 
-
-      // 停止後、すぐに結果を表示
-      setResult(finalResult); 
-      
-      // ★ バックエンドへの通信は一切行いません
-
+      setIsRolling(false);
+      setCurrentDisplay(finalResult); // ★最終結果にピタッと合わせる
+      setResult(finalResult);
     }, ANIMATION_DURATION);
   };
 
-  // spinCount と ANIMATION_DURATION を Spinner に渡す
-  return { result, isRolling, startRoll, spinCount, ANIMATION_DURATION }; 
+  // 戻り値に currentDisplay を追加
+  return { result, isRolling, startRoll, currentDisplay };
 };
 
-export default useDiceRoll;;
+export default useDiceRoll;
