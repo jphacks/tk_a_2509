@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
-import EmojiPicker from 'emoji-picker-react'; 
+import EmojiPicker from 'emoji-picker-react';
+import { registerAndCreateFamily } from '../../services/familyAuth'; 
 
 function generateFamilyId() {
   const rand = Math.random().toString(36).slice(-8).toUpperCase();
@@ -16,7 +17,9 @@ export default function CreateFamilyPage() {
   const [relation, setRelation] = useState('');
   const [familyId, setFamilyId] = useState(generateFamilyId());
   const [avatar, setAvatar] = useState('👪');
-  const [showPicker, setShowPicker] = useState(false); 
+  const [showPicker, setShowPicker] = useState(false);
+  const [loading, setLoading] = useState(false); // ★ loading 状態を追加
+  const [password, setPassword] = useState('');
 
   const containerStyle = {
     maxWidth: '480px',
@@ -82,11 +85,37 @@ export default function CreateFamilyPage() {
 
   const idText = { flex: 1, color: '#333', fontWeight: 600 };
 
-  function onCreate() {
-    // TODO: API 呼び出しで家族を作成する実装を追加
-    // 仮に作成成功したら、ホームに戻る
-    console.log('create family', { familyName, nickname, relation, familyId, avatar });
-    navigate('/');
+async function onCreate() { 
+    if (loading) return; // ロード中は処理しない
+
+    // 必須フィールドの簡易チェック
+    if (!familyName || !nickname || !relation) {
+      alert('家族名、ニックネーム、続柄は必須です。');
+      return;
+    }
+
+    setLoading(true); // ロード開始
+    
+    try {
+      const data = await registerAndCreateFamily({ 
+          familyName, 
+          nickname, 
+          role: relation, 
+          familyId, 
+          avatar 
+      });
+      
+      console.log('登録成功:', data);
+      alert('家族を作成し、登録に成功しました！');
+      navigate('/timeline'); // 成功したらタイムラインへ遷移
+      
+    } catch (error) {
+      console.error('作成失敗:', error.message);
+      alert(`作成失敗: ${error.message}`);
+      
+    } finally {
+      setLoading(false); // 処理が完了したらロードを解除
+    }
   }
 
   const onEmojiClick = (emojiObject) => {
@@ -168,7 +197,9 @@ export default function CreateFamilyPage() {
         </div>
         <div style={{ fontSize: 12, color: '#888', margin: '8px 0 18px' }}>※ 他の家族メンバーにこのIDを共有してください</div>
 
-        <Button onClick={() => navigate('/timeline')} type="primary">家族を作成する</Button>
+        <Button onClick={onCreate} type="primary" disabled={loading}>
+            {loading ? '作成中...' : '家族を作成する'}
+        </Button>
       </div>
     </div>
   );

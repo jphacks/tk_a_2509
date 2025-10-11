@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
-import EmojiPicker from 'emoji-picker-react'; 
+import EmojiPicker from 'emoji-picker-react';
+import { joinExistingFamily } from '../../services/familyAuth'; 
 
 export default function JoinFamilyPage() {
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ export default function JoinFamilyPage() {
   const [relation, setRelation] = useState('');
   const [avatar, setAvatar] = useState('👪');
   const [showPicker, setShowPicker] = useState(false); 
+    const [loading, setLoading] = useState(false);
 
   const containerStyle = {
     maxWidth: '480px',
@@ -76,11 +78,37 @@ export default function JoinFamilyPage() {
 
   const idText = { flex: 1, color: '#333', fontWeight: 600 };
 
-  function onJoin() {
-    // TODO: API 呼び出しで参加する実装を追加
-    // 参加成功したら、ホームに戻る
-    console.log('join family', { familyId, nickname, relation, avatar });
-    navigate('/');
+  async function onJoin() {
+  // 必須フィールドの簡易チェック
+  if (!familyId || !nickname || !relation) {
+    alert('家族ID、ニックネーム、続柄は必須です。');
+    return;
+  }
+
+  setLoading(true); // ロード開始
+
+  // ★ API呼び出しの実行
+  try {
+    const data = await joinExistingFamily({ 
+        familyId, 
+        nickname, 
+        role: relation, 
+        avatar 
+    });
+    
+    console.log('参加成功:', data);
+    // TODO: ここでユーザー情報をローカルストレージやContext APIに保存する
+    
+    alert('家族グループへの参加に成功しました！');
+    navigate('/timeline'); // 成功したらタイムラインへ遷移
+
+  } catch (error) {
+    console.error('参加失敗:', error.message);
+    alert(`参加失敗: ${error.message}`);
+    
+    } finally {
+      setLoading(false); // 処理が完了したらロードを解除
+    }
   }
 
   const onEmojiClick = (emojiObject) => {
@@ -150,8 +178,9 @@ export default function JoinFamilyPage() {
           onChange={(e) => setRelation(e.target.value)}
         />
 
- 
-        <Button onClick={() => navigate('/timeline')} type="primary">家族に参加する</Button>
+        <Button onClick={onJoin} type="primary" disabled={loading}>
+          {loading ? '参加中...' : '家族に参加する'}
+        </Button>
       </div>
     </div>
   );

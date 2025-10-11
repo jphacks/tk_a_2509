@@ -8,7 +8,7 @@ import TimelinePage from './pages/TimelinePage';
 import ProfilePage from './pages/ProfilePage';
 import GameCreatePage from './pages/game/GameCreatePage';
 import GameRoulettePage from './pages/game/Roulette';
-import AccountPage from './pages/AccountPage';
+import AccountPage from './pages/AccountPage'; 
 
 // MainLayout provides a common footer/navigation for authenticated pages
 function MainLayout() {
@@ -62,7 +62,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<LoginPage />} />
 
-       {/*<Route path="/test" element={<TestSupabaseConnection />} /> */}
+        {/*<Route path="/test" element={<TestSupabaseConnection />} /> */}
   <Route path="/create-family" element={<CreateFamilyPage />} />
 
 
