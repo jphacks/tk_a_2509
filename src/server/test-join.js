@@ -2,8 +2,8 @@ const axios = require('axios');
 
 // テスト用のリクエストデータ（既存のファミリーに参加）
 const testDataExisting = {
-  user_name: "sato_hanako",
-  role: "daughter",
+  user_name: "花子",
+  role: "子供",
   family_id: "PJGN9T", // 既存のファミリーID
   icon_emoji: "👧"
 };
@@ -11,7 +11,7 @@ const testDataExisting = {
 // テスト用のリクエストデータ（存在しないファミリーに参加）
 const testDataNonExisting = {
   user_name: "nonexistent_user",
-  role: "son",
+  role: "子供",
   family_id: "NONEXISTENT123", // 存在しないファミリーID
   icon_emoji: "👦"
 };

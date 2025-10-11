@@ -43,8 +43,8 @@ npm start
 ```json
 {
   "name": "田中家",
-  "user_name": "tanaka_taro", 
-  "role": "father",
+  "user_name": "太郎", 
+  "role": "お父さん",
   "family_id": "family_12345",
   "icon_emoji": "👨"
 }
@@ -66,8 +66,8 @@ npm start
       "user_id": "generated-uuid",
       "family_id": "family_12345", 
       "username": "tanaka_taro",
-      "role": "father",
-      "icon_emoji": "👨‍👩‍👧‍👦"
+      "role": "お父さん",
+      "icon_emoji": "👨"
     }
   }
 }
@@ -89,8 +89,8 @@ npm start
 
 ```json
 {
-  "user_name": "sato_hanako", 
-  "role": "daughter",
+  "user_name": "花子", 
+  "role": "子供",
   "family_id": "PJGN9T",
   "icon_emoji": "👧"
 }
@@ -110,8 +110,8 @@ npm start
     "user": {
       "user_id": "generated-uuid",
       "family_id": "PJGN9T", 
-      "username": "sato_hanako",
-      "role": "daughter",
+      "username": "花子",
+      "role": "子供",
       "icon_emoji": "👧"
     }
   }
@@ -123,6 +123,58 @@ npm start
 {
   "error": "Family not found",
   "message": "Family with ID 'PJGN9T' does not exist"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
+### POST /api/posts
+
+新規投稿を作成するエンドポイントです。
+
+#### リクエストボディ
+
+```json
+{
+  "user_id": "550e8400-e29b-41d4-a716-446655440000",
+  "text": "今日は家族でピクニックに行きました！",
+  "image_url": "https://example.com/picnic.jpg"
+}
+```
+
+#### レスポンス
+
+成功時（201）:
+```json
+{
+  "message": "Post created successfully",
+  "data": {
+    "post": {
+      "family_id": "PJGN9T",
+      "user_id": "550e8400-e29b-41d4-a716-446655440000",
+      "text": "今日は家族でピクニックに行きました！",
+      "image_url": "https://example.com/picnic.jpg"
+    },
+    "user": {
+      "user_id": "550e8400-e29b-41d4-a716-446655440000",
+      "username": "sato_hanako",
+      "family_id": "PJGN9T"
+    }
+  }
+}
+```
+
+ユーザーが存在しない場合（404）:
+```json
+{
+  "error": "User not found",
+  "message": "User with ID '550e8400-e29b-41d4-a716-446655440000' does not exist"
 }
 ```
 
@@ -148,6 +200,11 @@ node test-register.js
 node test-join.js
 ```
 
+### 投稿エンドポイントのテスト
+```bash
+node test-posts.js
+```
+
 ## データベーステーブル
 
 このエンドポイントは以下のSupabaseテーブルを使用します：
@@ -162,3 +219,10 @@ node test-join.js
 - `username` (string): ユーザー名
 - `role` (string): 役割
 - `icon_emoji` (string): アイコン絵文字
+
+### posts テーブル
+- `post_id` (uuid): 投稿ID（自動生成）
+- `family_id` (string): ファミリーID
+- `user_id` (uuid): ユーザーID
+- `text` (string): 投稿テキスト
+- `image_url` (string): 画像URL（オプション）
