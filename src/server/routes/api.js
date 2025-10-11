@@ -112,7 +112,7 @@ router.post("/auth/join", async function(req, res, next) {
       .from('families')
       .select('family_id')
       .eq('family_id', family_id)
-      .single();
+      .maybeSingle();
 
     if (familyCheckError) {
       console.error('Family check error:', familyCheckError);
@@ -171,6 +171,549 @@ router.post("/auth/join", async function(req, res, next) {
 
   } catch (error) {
     console.error('Join error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
+/* POST /api/posts - 新規投稿作成 */
+router.post("/posts", async function(req, res, next) {
+  try {
+    const { user_id, text, image_url } = req.body;
+
+    // リクエストボディのバリデーション
+    if (!user_id || !text) {
+      return res.status(400).json({
+        error: 'Missing required fields',
+        message: 'user_id and text are required'
+      });
+    }
+
+    // 1. usersテーブルからuser_idでfamily_idを取得
+    console.log('Looking up user and family_id...');
+    const { data: userData, error: userLookupError } = await supabase
+      .from('users')
+      .select('user_id, family_id, username')
+      .eq('user_id', user_id)
+      .maybeSingle();
+
+    if (userLookupError) {
+      console.error('User lookup error:', userLookupError);
+      return res.status(500).json({
+        error: 'Failed to lookup user',
+        message: userLookupError.message
+      });
+    }
+
+    // 2. ユーザーが存在しない場合
+    if (!userData) {
+      return res.status(404).json({
+        error: 'User not found',
+        message: `User with ID '${user_id}' does not exist`
+      });
+    }
+
+    console.log('User found:', userData);
+
+    // 3. postsテーブルに投稿を作成
+    console.log('Creating new post...');
+    const { data: postData, error: postError } = await supabase
+      .from('posts')
+      .insert([
+        {
+          family_id: userData.family_id,
+          user_id: user_id,
+          text: text,
+          image_url: image_url || null
+        }
+      ])
+      .select();
+
+    if (postError) {
+      console.error('Post creation error:', postError);
+      return res.status(500).json({
+        error: 'Failed to create post',
+        message: postError.message
+      });
+    }
+
+    console.log('Post created:', postData);
+
+    // 成功レスポンス
+    res.status(201).json({
+      message: 'Post created successfully',
+      data: {
+        post: postData[0],
+        user: {
+          user_id: userData.user_id,
+          username: userData.username,
+          family_id: userData.family_id
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Post creation error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
+/* GET /api/families/{family_id} - 家族メンバー一覧取得 */
+router.get("/families/:family_id", async function(req, res, next) {
+  try {
+    const { family_id } = req.params;
+
+    // family_idパラメータのバリデーション
+    if (!family_id) {
+      return res.status(400).json({
+        error: 'Missing required parameter',
+        message: 'family_id parameter is required'
+      });
+    }
+
+    console.log('Looking up family members for family_id:', family_id);
+
+    // 1. familiesテーブルでfamily_idが存在するかチェック
+    const { data: familyData, error: familyCheckError } = await supabase
+      .from('families')
+      .select('family_id, name')
+      .eq('family_id', family_id)
+      .maybeSingle();
+
+    if (familyCheckError) {
+      console.error('Family check error:', familyCheckError);
+      return res.status(500).json({
+        error: 'Failed to check family existence',
+        message: familyCheckError.message
+      });
+    }
+
+    // 2. ファミリーが存在しない場合
+    if (!familyData) {
+      return res.status(404).json({
+        error: 'Family not found',
+        message: `Family with ID '${family_id}' does not exist`
+      });
+    }
+
+    console.log('Family found:', familyData);
+
+    // 3. usersテーブルからfamily_idに一致するメンバーを取得
+    const { data: membersData, error: membersError } = await supabase
+      .from('users')
+      .select('user_id, username, role, icon_emoji')
+      .eq('family_id', family_id);
+
+    if (membersError) {
+      console.error('Members lookup error:', membersError);
+      return res.status(500).json({
+        error: 'Failed to fetch family members',
+        message: membersError.message
+      });
+    }
+
+    console.log('Family members found:', membersData);
+
+    // 成功レスポンス
+    res.status(200).json({
+      message: 'Family members retrieved successfully',
+      data: {
+        family: familyData,
+        members: membersData || []
+      }
+    });
+
+  } catch (error) {
+    console.error('Family members lookup error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
+/* GET /api/users/{user_id}/feed - 特定ユーザーの投稿一覧取得 */
+router.get("/users/:user_id/feed", async function(req, res, next) {
+  try {
+    const { user_id } = req.params;
+
+    // user_idパラメータのバリデーション
+    if (!user_id) {
+      return res.status(400).json({
+        error: 'Missing required parameter',
+        message: 'user_id parameter is required'
+      });
+    }
+
+    console.log('Looking up user feed for user_id:', user_id);
+
+    // 1. usersテーブルでuser_idが存在するかチェック
+    const { data: userData, error: userCheckError } = await supabase
+      .from('users')
+      .select('user_id, username, family_id')
+      .eq('user_id', user_id)
+      .maybeSingle();
+
+    if (userCheckError) {
+      console.error('User check error:', userCheckError);
+      return res.status(500).json({
+        error: 'Failed to check user existence',
+        message: userCheckError.message
+      });
+    }
+
+    // 2. ユーザーが存在しない場合
+    if (!userData) {
+      return res.status(404).json({
+        error: 'User not found',
+        message: `User with ID '${user_id}' does not exist`
+      });
+    }
+
+    console.log('User found:', userData);
+
+    // 3. postsテーブルからuser_idに一致する投稿を取得
+    const { data: postsData, error: postsError } = await supabase
+      .from('posts')
+      .select('post_id, text, image_url, created_at')
+      .eq('user_id', user_id)
+      .order('created_at', { ascending: false });
+
+    if (postsError) {
+      console.error('Posts lookup error:', postsError);
+      return res.status(500).json({
+        error: 'Failed to fetch user posts',
+        message: postsError.message
+      });
+    }
+
+    console.log('User posts found:', postsData);
+
+    // 成功レスポンス
+    res.status(200).json({
+      message: 'User feed retrieved successfully',
+      data: {
+        user: userData,
+        posts: postsData || []
+      }
+    });
+
+  } catch (error) {
+    console.error('User feed lookup error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
+/* GET /api/posts - 全家族の投稿一覧取得（ページネーション対応） */
+router.get("/posts", async function(req, res, next) {
+  try {
+    const { limit = 10, offset = 0 } = req.query;
+
+    // パラメータのバリデーション
+    const limitNum = parseInt(limit);
+    const offsetNum = parseInt(offset);
+
+    if (isNaN(limitNum) || limitNum < 1 || limitNum > 100) {
+      return res.status(400).json({
+        error: 'Invalid limit parameter',
+        message: 'limit must be a number between 1 and 100'
+      });
+    }
+
+    if (isNaN(offsetNum) || offsetNum < 0) {
+      return res.status(400).json({
+        error: 'Invalid offset parameter',
+        message: 'offset must be a number greater than or equal to 0'
+      });
+    }
+
+    console.log('Fetching posts with limit:', limitNum, 'offset:', offsetNum);
+
+    // postsテーブルから投稿を取得（新しい順、ページネーション対応）
+    const { data: postsData, error: postsError } = await supabase
+      .from('posts')
+      .select(`
+        post_id,
+        text,
+        image_url,
+        created_at,
+        user_id,
+        users!inner(
+          username,
+          role,
+          icon_emoji
+        )
+      `)
+      .order('created_at', { ascending: false })
+      .range(offsetNum, offsetNum + limitNum - 1);
+
+    if (postsError) {
+      console.error('Posts lookup error:', postsError);
+      return res.status(500).json({
+        error: 'Failed to fetch posts',
+        message: postsError.message
+      });
+    }
+
+    // レスポンス用のデータを整形
+    const formattedPosts = postsData.map(post => ({
+      post_id: post.post_id,
+      text: post.text,
+      image_url: post.image_url,
+      created_at: post.created_at,
+      user: {
+        user_id: post.user_id,
+        username: post.users.username,
+        role: post.users.role,
+        icon_emoji: post.users.icon_emoji
+      }
+    }));
+
+    console.log('Posts found:', formattedPosts.length);
+
+    // 成功レスポンス
+    res.status(200).json({
+      message: 'Posts retrieved successfully',
+      data: {
+        posts: formattedPosts,
+        pagination: {
+          limit: limitNum,
+          offset: offsetNum,
+          count: formattedPosts.length
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Posts feed lookup error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
+/* POST /api/posts/{post_id}/comments - 投稿へのコメント作成 */
+router.post("/posts/:post_id/comments", async function(req, res, next) {
+  try {
+    const { post_id } = req.params;
+    const { user_id, text } = req.body;
+
+    // パラメータのバリデーション
+    if (!post_id) {
+      return res.status(400).json({
+        error: 'Missing required parameter',
+        message: 'post_id parameter is required'
+      });
+    }
+
+    if (!user_id || !text) {
+      return res.status(400).json({
+        error: 'Missing required fields',
+        message: 'user_id and text are required'
+      });
+    }
+
+    console.log('Creating comment for post_id:', post_id, 'by user_id:', user_id);
+
+    // 1. postsテーブルでpost_idが存在するかチェック
+    const { data: postData, error: postCheckError } = await supabase
+      .from('posts')
+      .select('post_id')
+      .eq('post_id', post_id)
+      .maybeSingle();
+
+    if (postCheckError) {
+      console.error('Post check error:', postCheckError);
+      return res.status(500).json({
+        error: 'Failed to check post existence',
+        message: postCheckError.message
+      });
+    }
+
+    // 2. 投稿が存在しない場合
+    if (!postData) {
+      return res.status(404).json({
+        error: 'Post not found',
+        message: `Post with ID '${post_id}' does not exist`
+      });
+    }
+
+    console.log('Post found:', postData);
+
+    // 3. usersテーブルでuser_idが存在するかチェック
+    const { data: userData, error: userCheckError } = await supabase
+      .from('users')
+      .select('user_id, username')
+      .eq('user_id', user_id)
+      .maybeSingle();
+
+    if (userCheckError) {
+      console.error('User check error:', userCheckError);
+      return res.status(500).json({
+        error: 'Failed to check user existence',
+        message: userCheckError.message
+      });
+    }
+
+    // 4. ユーザーが存在しない場合
+    if (!userData) {
+      return res.status(404).json({
+        error: 'User not found',
+        message: `User with ID '${user_id}' does not exist`
+      });
+    }
+
+    console.log('User found:', userData);
+
+    // 5. post_commentsテーブルにコメントを作成
+    console.log('Creating comment...');
+    const { data: commentData, error: commentError } = await supabase
+      .from('post_comments')
+      .insert([
+        {
+          post_id: post_id,
+          user_id: user_id,
+          text: text
+        }
+      ])
+      .select();
+
+    if (commentError) {
+      console.error('Comment creation error:', commentError);
+      return res.status(500).json({
+        error: 'Failed to create comment',
+        message: commentError.message
+      });
+    }
+
+    console.log('Comment created:', commentData);
+
+    // 成功レスポンス
+    res.status(201).json({
+      message: 'Comment created successfully',
+      data: {
+        comment: commentData[0],
+        post: {
+          post_id: postData.post_id
+        },
+        user: {
+          user_id: userData.user_id,
+          username: userData.username
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Comment creation error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
+/* GET /api/posts/{post_id}/comments - 投稿のコメント一覧取得 */
+router.get("/posts/:post_id/comments", async function(req, res, next) {
+  try {
+    const { post_id } = req.params;
+
+    // post_idパラメータのバリデーション
+    if (!post_id) {
+      return res.status(400).json({
+        error: 'Missing required parameter',
+        message: 'post_id parameter is required'
+      });
+    }
+
+    console.log('Looking up comments for post_id:', post_id);
+
+    // 1. postsテーブルでpost_idが存在するかチェック
+    const { data: postData, error: postCheckError } = await supabase
+      .from('posts')
+      .select('post_id')
+      .eq('post_id', post_id)
+      .maybeSingle();
+
+    if (postCheckError) {
+      console.error('Post check error:', postCheckError);
+      return res.status(500).json({
+        error: 'Failed to check post existence',
+        message: postCheckError.message
+      });
+    }
+
+    // 2. 投稿が存在しない場合
+    if (!postData) {
+      return res.status(404).json({
+        error: 'Post not found',
+        message: `Post with ID '${post_id}' does not exist`
+      });
+    }
+
+    console.log('Post found:', postData);
+
+    // 3. post_commentsテーブルからコメントを取得（ユーザー情報も含む）
+    const { data: commentsData, error: commentsError } = await supabase
+      .from('post_comments')
+      .select(`
+        comment_id,
+        text,
+        created_at,
+        user_id,
+        users!inner(
+          username,
+          role,
+          icon_emoji
+        )
+      `)
+      .eq('post_id', post_id)
+      .order('created_at', { ascending: true });
+
+    if (commentsError) {
+      console.error('Comments lookup error:', commentsError);
+      return res.status(500).json({
+        error: 'Failed to fetch comments',
+        message: commentsError.message
+      });
+    }
+
+    console.log('Comments found:', commentsData);
+
+    // レスポンス用のデータを整形
+    const formattedComments = commentsData.map(comment => ({
+      comment_id: comment.comment_id,
+      text: comment.text,
+      created_at: comment.created_at,
+      user: {
+        user_id: comment.user_id,
+        username: comment.users.username,
+        role: comment.users.role,
+        icon_emoji: comment.users.icon_emoji
+      }
+    }));
+
+    // 成功レスポンス
+    res.status(200).json({
+      message: 'Comments retrieved successfully',
+      data: {
+        post: {
+          post_id: postData.post_id
+        },
+        comments: formattedComments
+      }
+    });
+
+  } catch (error) {
+    console.error('Comments lookup error:', error);
     res.status(500).json({
       error: 'Internal server error',
       message: error.message
