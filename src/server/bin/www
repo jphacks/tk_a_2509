@@ -12,7 +12,7 @@ const http = require("http");
  * Get port from environment and store in Express.
  */
 
-const port = normalizePort(process.env.PORT || "4000"); // cause React will serve on 3000 locally
+const port = normalizePort(process.env.PORT ||"8080"); // cause React will serve on 3000 locally
 app.set("port", port);
 
 /**
