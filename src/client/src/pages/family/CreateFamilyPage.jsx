@@ -1,19 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Button from '../components/ui/Button';
-import Input from '../components/ui/Input';
+import Button from '../../components/ui/Button';
+import Input from '../../components/ui/Input';
+import EmojiPicker from 'emoji-picker-react'; 
 
-function generateFamilyId(name = '') {
-  // 簡易的なID生成（頭文字 + 年 + ランダム3文字）
-  const initials = name
-    .split(' ')
-    .map((s) => s[0] || '')
-    .join('')
-    .toUpperCase()
-    .slice(0, 6) || 'FAM';
-  const year = new Date().getFullYear();
-  const rand = Math.random().toString(36).slice(-3).toUpperCase();
-  return `${initials}-${year}-${rand}`;
+function generateFamilyId() {
+  const rand = Math.random().toString(36).slice(-8).toUpperCase();
+  return `${rand}`;
 }
 
 export default function CreateFamilyPage() {
@@ -22,6 +15,8 @@ export default function CreateFamilyPage() {
   const [nickname, setNickname] = useState('');
   const [relation, setRelation] = useState('');
   const [familyId, setFamilyId] = useState(generateFamilyId());
+  const [avatar, setAvatar] = useState('👪');
+  const [showPicker, setShowPicker] = useState(false); 
 
   const containerStyle = {
     maxWidth: '480px',
@@ -57,7 +52,20 @@ export default function CreateFamilyPage() {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
     margin: '8px auto 18px',
+    cursor: 'pointer', 
+  };
+
+  const editIconStyle = { // ★ 新しい編集アイコンのスタイル
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    background: 'white',
+    borderRadius: '50%',
+    padding: '4px',
+    border: '1px solid var(--color-surface)',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
   };
 
   const sectionLabel = { fontWeight: '700', margin: '12px 0 6px' };
@@ -77,9 +85,14 @@ export default function CreateFamilyPage() {
   function onCreate() {
     // TODO: API 呼び出しで家族を作成する実装を追加
     // 仮に作成成功したら、ホームに戻る
-    console.log('create family', { familyName, nickname, relation, familyId });
+    console.log('create family', { familyName, nickname, relation, familyId, avatar });
     navigate('/');
   }
+
+  const onEmojiClick = (emojiObject) => {
+    setAvatar(emojiObject.emoji); // 選択された絵文字をアバターとして設定
+    setShowPicker(false);        // ピッカーを非表示にする
+  };
 
   return (
     <div style={containerStyle}>
@@ -90,10 +103,31 @@ export default function CreateFamilyPage() {
       </div>
 
       <div style={iconCircle}>
-        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M3 11L12 3l9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9z" stroke="#F39C12" strokeWidth="1.2" fill="none" />
-        </svg>
+        <div 
+          style={{ fontSize: '42px', padding: '16px' }} // アイコン本体の表示
+        >
+          {avatar}
+        </div>
+
+        <button
+          onClick={() => setShowPicker(!showPicker)} // ★ このボタンがトリガー
+          style={editIconStyle}
+          aria-label="アバターを変更"
+        >
+          ✏️
+        </button> 
+
+        {showPicker && (
+          <div style={{ position: 'absolute', zIndex: 100, top: '100px', left: '50%', transform: 'translateX(-50%)' }}>
+            <EmojiPicker 
+              onEmojiClick={onEmojiClick} 
+              // スタイルを調整したい場合はここにプロパティを追加
+              height={350}
+            />
+          </div>
+        )}
       </div>
+
 
       <div style={titleStyle}>新しい家族を作成</div>
       <div style={subtitleStyle}>あなたの家族専用のグループを作って、
@@ -127,14 +161,14 @@ export default function CreateFamilyPage() {
         <div style={idBox}>
           <div style={idText}>{familyId}</div>
           <button
-            onClick={() => setFamilyId(generateFamilyId(familyName))}
+            onClick={() => setFamilyId(generateFamilyId())}
             aria-label="refresh id"
             style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 18 }}
           >🔄</button>
         </div>
         <div style={{ fontSize: 12, color: '#888', margin: '8px 0 18px' }}>※ 他の家族メンバーにこのIDを共有してください</div>
 
-        <Button onClick={onCreate} type="primary">家族を作成する</Button>
+        <Button onClick={() => navigate('/timeline')} type="primary">家族を作成する</Button>
       </div>
     </div>
   );

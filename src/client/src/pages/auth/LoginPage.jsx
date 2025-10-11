@@ -1,7 +1,8 @@
 // client/src/pages/LoginPage.jsx (修正)
 
-import LoginForm from '../components/features/Auth/LoginForm'; // 作成したLoginFormをインポート
-import Button from '../components/ui/Button'; // Button コンポーネントをインポート
+import { useNavigate } from 'react-router-dom';
+import LoginForm from '../../components/features/Auth/LoginForm'; // 作成したLoginFormをインポート
+import Button from '../../components/ui/Button'; // Button コンポーネントをインポート
 
 function LoginPage() {
   const pageStyle = {
@@ -82,40 +83,30 @@ function LoginPage() {
           <div style={subtitle}>家族をつなぐ、思い出をつむぐ</div>
 
           <div style={whiteButtonWrapper}>
-            <div style={controlWidth}>
-              <Button type="outline" onClick={() => console.log('create group')}>
-                家族グループを作る
-              </Button>
-            </div>
-            <div style={controlWidth}>
-              <Button type="secondary" onClick={() => console.log('join group')}>
-                グループに参加する
-              </Button>
-            </div>
+            {/** navigate を使って各ページへ遷移 */}
+            <LoginButtons />
           </div>
-
-          <div style={divider} />
-
-          <div style={smallText}>または既存のアカウントでログイン</div>
-
-          {/* 既存 LoginForm をここでは使わず、簡易のグループID入力 + ボタンを実装 */}
-          <div style={{ marginTop: '10px', textAlign: 'center' }}>
-            <input
-              placeholder="XXXXX-XXXXX"
-              style={{ width: controlWidth.width, maxWidth: controlWidth.maxWidth, padding: '10px', borderRadius: '8px', border: 'none', marginBottom: '12px', display: 'block', marginLeft: 'auto', marginRight: 'auto' }}
-            />
-
-            <div style={{ marginTop: '6px' }}>
-              <div style={controlWidth}>
-                <Button type="primary" onClick={() => console.log('login')}>
-                  ログイン
-                </Button>
-              </div>
             </div>
           </div>
         </div>
+  );
+}
+
+function LoginButtons() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <div style={{ width: '86%', maxWidth: '320px', margin: '0 auto' }}>
+        <Button type="outline" onClick={() => navigate('/create-family')}>
+          家族グループを作る
+        </Button>
       </div>
-    </div>
+      <div style={{ width: '86%', maxWidth: '320px', margin: '0 auto' }}>
+        <Button type="secondary" onClick={() => navigate('/join-family')}>
+          グループに参加する
+        </Button>
+      </div>
+    </>
   );
 }
 
