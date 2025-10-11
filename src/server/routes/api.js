@@ -112,7 +112,7 @@ router.post("/auth/join", async function(req, res, next) {
       .from('families')
       .select('family_id')
       .eq('family_id', family_id)
-      .single();
+      .maybeSingle();
 
     if (familyCheckError) {
       console.error('Family check error:', familyCheckError);
@@ -197,7 +197,7 @@ router.post("/posts", async function(req, res, next) {
       .from('users')
       .select('user_id, family_id, username')
       .eq('user_id', user_id)
-      .single();
+      .maybeSingle();
 
     if (userLookupError) {
       console.error('User lookup error:', userLookupError);
@@ -256,6 +256,80 @@ router.post("/posts", async function(req, res, next) {
 
   } catch (error) {
     console.error('Post creation error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
+/* GET /api/families/{family_id} - 家族メンバー一覧取得 */
+router.get("/families/:family_id", async function(req, res, next) {
+  try {
+    const { family_id } = req.params;
+
+    // family_idパラメータのバリデーション
+    if (!family_id) {
+      return res.status(400).json({
+        error: 'Missing required parameter',
+        message: 'family_id parameter is required'
+      });
+    }
+
+    console.log('Looking up family members for family_id:', family_id);
+
+    // 1. familiesテーブルでfamily_idが存在するかチェック
+    const { data: familyData, error: familyCheckError } = await supabase
+      .from('families')
+      .select('family_id, name')
+      .eq('family_id', family_id)
+      .maybeSingle();
+
+    if (familyCheckError) {
+      console.error('Family check error:', familyCheckError);
+      return res.status(500).json({
+        error: 'Failed to check family existence',
+        message: familyCheckError.message
+      });
+    }
+
+    // 2. ファミリーが存在しない場合
+    if (!familyData) {
+      return res.status(404).json({
+        error: 'Family not found',
+        message: `Family with ID '${family_id}' does not exist`
+      });
+    }
+
+    console.log('Family found:', familyData);
+
+    // 3. usersテーブルからfamily_idに一致するメンバーを取得
+    const { data: membersData, error: membersError } = await supabase
+      .from('users')
+      .select('user_id, username, role, icon_emoji')
+      .eq('family_id', family_id);
+
+    if (membersError) {
+      console.error('Members lookup error:', membersError);
+      return res.status(500).json({
+        error: 'Failed to fetch family members',
+        message: membersError.message
+      });
+    }
+
+    console.log('Family members found:', membersData);
+
+    // 成功レスポンス
+    res.status(200).json({
+      message: 'Family members retrieved successfully',
+      data: {
+        family: familyData,
+        members: membersData || []
+      }
+    });
+
+  } catch (error) {
+    console.error('Family members lookup error:', error);
     res.status(500).json({
       error: 'Internal server error',
       message: error.message

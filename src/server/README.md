@@ -186,6 +186,59 @@ npm start
 }
 ```
 
+### GET /api/families/{family_id}
+
+家族メンバー一覧を取得するエンドポイントです。
+
+#### URL パラメータ
+
+- `family_id`: ファミリーID
+
+#### レスポンス
+
+成功時（200）:
+```json
+{
+  "message": "Family members retrieved successfully",
+  "data": {
+    "family": {
+      "family_id": "PJGN9T",
+      "name": "佐藤家"
+    },
+    "members": [
+      {
+        "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+        "username": "花子",
+        "role": "子供",
+        "icon_emoji": "👧"
+      },
+      {
+        "user_id": "970d3e66-7927-44ec-aae3-4cd18b2e2c2f",
+        "username": "太郎",
+        "role": "お父さん",
+        "icon_emoji": "👨"
+      }
+    ]
+  }
+}
+```
+
+ファミリーが存在しない場合（404）:
+```json
+{
+  "error": "Family not found",
+  "message": "Family with ID 'PJGN9T' does not exist"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
 ## テスト
 
 エンドポイントのテストを行うには：
@@ -203,6 +256,11 @@ node test-join.js
 ### 投稿エンドポイントのテスト
 ```bash
 node test-posts.js
+```
+
+### 家族メンバー一覧取得エンドポイントのテスト
+```bash
+node test-families.js
 ```
 
 ## データベーステーブル
