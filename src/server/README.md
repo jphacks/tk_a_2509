@@ -43,8 +43,8 @@ npm start
 ```json
 {
   "name": "田中家",
-  "user_name": "tanaka_taro", 
-  "role": "father",
+  "user_name": "太郎", 
+  "role": "お父さん",
   "family_id": "family_12345",
   "icon_emoji": "👨"
 }
@@ -66,8 +66,8 @@ npm start
       "user_id": "generated-uuid",
       "family_id": "family_12345", 
       "username": "tanaka_taro",
-      "role": "father",
-      "icon_emoji": "👨‍👩‍👧‍👦"
+      "role": "お父さん",
+      "icon_emoji": "👨"
     }
   }
 }
@@ -89,8 +89,8 @@ npm start
 
 ```json
 {
-  "user_name": "sato_hanako", 
-  "role": "daughter",
+  "user_name": "花子", 
+  "role": "子供",
   "family_id": "PJGN9T",
   "icon_emoji": "👧"
 }
@@ -110,8 +110,8 @@ npm start
     "user": {
       "user_id": "generated-uuid",
       "family_id": "PJGN9T", 
-      "username": "sato_hanako",
-      "role": "daughter",
+      "username": "花子",
+      "role": "子供",
       "icon_emoji": "👧"
     }
   }
@@ -123,6 +123,358 @@ npm start
 {
   "error": "Family not found",
   "message": "Family with ID 'PJGN9T' does not exist"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
+### POST /api/posts
+
+新規投稿を作成するエンドポイントです。
+
+#### リクエストボディ
+
+```json
+{
+  "user_id": "550e8400-e29b-41d4-a716-446655440000",
+  "text": "今日は家族でピクニックに行きました！",
+  "image_url": "https://example.com/picnic.jpg"
+}
+```
+
+#### レスポンス
+
+成功時（201）:
+```json
+{
+  "message": "Post created successfully",
+  "data": {
+    "post": {
+      "family_id": "PJGN9T",
+      "user_id": "550e8400-e29b-41d4-a716-446655440000",
+      "text": "今日は家族でピクニックに行きました！",
+      "image_url": "https://example.com/picnic.jpg"
+    },
+    "user": {
+      "user_id": "550e8400-e29b-41d4-a716-446655440000",
+      "username": "sato_hanako",
+      "family_id": "PJGN9T"
+    }
+  }
+}
+```
+
+ユーザーが存在しない場合（404）:
+```json
+{
+  "error": "User not found",
+  "message": "User with ID '550e8400-e29b-41d4-a716-446655440000' does not exist"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
+### GET /api/families/{family_id}
+
+家族メンバー一覧を取得するエンドポイントです。
+
+#### URL パラメータ
+
+- `family_id`: ファミリーID
+
+#### レスポンス
+
+成功時（200）:
+```json
+{
+  "message": "Family members retrieved successfully",
+  "data": {
+    "family": {
+      "family_id": "PJGN9T",
+      "name": "佐藤家"
+    },
+    "members": [
+      {
+        "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+        "username": "花子",
+        "role": "子供",
+        "icon_emoji": "👧"
+      },
+      {
+        "user_id": "970d3e66-7927-44ec-aae3-4cd18b2e2c2f",
+        "username": "太郎",
+        "role": "お父さん",
+        "icon_emoji": "👨"
+      }
+    ]
+  }
+}
+```
+
+ファミリーが存在しない場合（404）:
+```json
+{
+  "error": "Family not found",
+  "message": "Family with ID 'PJGN9T' does not exist"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
+### GET /api/users/{user_id}/feed
+
+特定ユーザーの投稿一覧を取得するエンドポイントです。
+
+#### URL パラメータ
+
+- `user_id`: ユーザーID
+
+#### レスポンス
+
+成功時（200）:
+```json
+{
+  "message": "User feed retrieved successfully",
+  "data": {
+    "user": {
+      "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+      "username": "花子",
+      "family_id": "PJGN9T"
+    },
+    "posts": [
+      {
+        "post_id": "post-uuid-1",
+        "text": "今日は家族でピクニックに行きました！",
+        "image_url": "https://example.com/picnic.jpg",
+        "created_at": "2024-01-15T10:30:00Z"
+      },
+      {
+        "post_id": "post-uuid-2",
+        "text": "美味しいケーキを食べました",
+        "image_url": null,
+        "created_at": "2024-01-14T15:20:00Z"
+      }
+    ]
+  }
+}
+```
+
+ユーザーが存在しない場合（404）:
+```json
+{
+  "error": "User not found",
+  "message": "User with ID '01f4a618-da15-4e7e-a8e4-08ff09c40456' does not exist"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
+### GET /api/posts
+
+全家族の投稿一覧を取得するエンドポイントです（ページネーション対応）。
+
+#### クエリパラメータ
+
+- `limit` (optional): 取得件数（デフォルト: 10, 最大: 100）
+- `offset` (optional): オフセット（デフォルト: 0）
+
+#### レスポンス
+
+成功時（200）:
+```json
+{
+  "message": "Posts retrieved successfully",
+  "data": {
+    "posts": [
+      {
+        "post_id": "post-uuid-1",
+        "text": "今日は家族でピクニックに行きました！",
+        "image_url": "https://example.com/picnic.jpg",
+        "created_at": "2024-01-15T10:30:00Z",
+        "user": {
+          "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+          "username": "花子",
+          "role": "子供",
+          "icon_emoji": "👧"
+        }
+      },
+      {
+        "post_id": "post-uuid-2",
+        "text": "美味しいケーキを食べました",
+        "image_url": null,
+        "created_at": "2024-01-14T15:20:00Z",
+        "user": {
+          "user_id": "970d3e66-7927-44ec-aae3-4cd18b2e2c2f",
+          "username": "太郎",
+          "role": "お父さん",
+          "icon_emoji": "👨"
+        }
+      }
+    ],
+    "pagination": {
+      "limit": 10,
+      "offset": 0,
+      "count": 2
+    }
+  }
+}
+```
+
+パラメータエラー時（400）:
+```json
+{
+  "error": "Invalid limit parameter",
+  "message": "limit must be a number between 1 and 100"
+}
+```
+
+エラー時（500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
+### POST /api/posts/{post_id}/comments
+
+投稿へのコメントを作成するエンドポイントです。
+
+#### URL パラメータ
+
+- `post_id`: 投稿ID
+
+#### リクエストボディ
+
+```json
+{
+  "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+  "text": "素晴らしい投稿ですね！とても楽しく読ませていただきました。"
+}
+```
+
+#### レスポンス
+
+成功時（201）:
+```json
+{
+  "message": "Comment created successfully",
+  "data": {
+    "comment": {
+      "post_id": "post-uuid-1",
+      "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+      "text": "素晴らしい投稿ですね！とても楽しく読ませていただきました。"
+    },
+    "post": {
+      "post_id": "post-uuid-1"
+    },
+    "user": {
+      "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+      "username": "花子"
+    }
+  }
+}
+```
+
+投稿が存在しない場合（404）:
+```json
+{
+  "error": "Post not found",
+  "message": "Post with ID 'post-uuid-1' does not exist"
+}
+```
+
+ユーザーが存在しない場合（404）:
+```json
+{
+  "error": "User not found",
+  "message": "User with ID '01f4a618-da15-4e7e-a8e4-08ff09c40456' does not exist"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
+### GET /api/posts/{post_id}/comments
+
+投稿のコメント一覧を取得するエンドポイントです。
+
+#### URL パラメータ
+
+- `post_id`: 投稿ID
+
+#### レスポンス
+
+成功時（200）:
+```json
+{
+  "message": "Comments retrieved successfully",
+  "data": {
+    "post": {
+      "post_id": "674dffff-13ac-4cb9-bd54-e855ea563030"
+    },
+    "comments": [
+      {
+        "comment_id": "comment-uuid-1",
+        "text": "素晴らしい投稿ですね！とても楽しく読ませていただきました。",
+        "created_at": "2024-01-15T10:30:00Z",
+        "user": {
+          "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+          "username": "花子",
+          "role": "子供",
+          "icon_emoji": "👧"
+        }
+      },
+      {
+        "comment_id": "comment-uuid-2",
+        "text": "私も同じ気持ちです！",
+        "created_at": "2024-01-15T11:00:00Z",
+        "user": {
+          "user_id": "970d3e66-7927-44ec-aae3-4cd18b2e2c2f",
+          "username": "太郎",
+          "role": "お父さん",
+          "icon_emoji": "👨"
+        }
+      }
+    ]
+  }
+}
+```
+
+投稿が存在しない場合（404）:
+```json
+{
+  "error": "Post not found",
+  "message": "Post with ID '674dffff-13ac-4cb9-bd54-e855ea563030' does not exist"
 }
 ```
 
@@ -148,6 +500,36 @@ node test-register.js
 node test-join.js
 ```
 
+### 投稿エンドポイントのテスト
+```bash
+node test-posts.js
+```
+
+### 家族メンバー一覧取得エンドポイントのテスト
+```bash
+node test-families.js
+```
+
+### ユーザーフィード取得エンドポイントのテスト
+```bash
+node test-user-feed.js
+```
+
+### 全投稿フィード取得エンドポイントのテスト
+```bash
+node test-posts-feed.js
+```
+
+### コメント作成エンドポイントのテスト
+```bash
+node test-comment-create.js
+```
+
+### コメント一覧取得エンドポイントのテスト
+```bash
+node test-comment-retrieve.js
+```
+
 ## データベーステーブル
 
 このエンドポイントは以下のSupabaseテーブルを使用します：
@@ -162,3 +544,17 @@ node test-join.js
 - `username` (string): ユーザー名
 - `role` (string): 役割
 - `icon_emoji` (string): アイコン絵文字
+
+### posts テーブル
+- `post_id` (uuid): 投稿ID（自動生成）
+- `family_id` (string): ファミリーID
+- `user_id` (uuid): ユーザーID
+- `text` (string): 投稿テキスト
+- `image_url` (string): 画像URL（オプション）
+
+### post_comments テーブル
+- `comment_id` (uuid): コメントID（自動生成）
+- `post_id` (uuid): 投稿ID
+- `user_id` (uuid): ユーザーID
+- `text` (string): コメントテキスト
+- `created_at` (timestamp): 作成日時（自動生成）

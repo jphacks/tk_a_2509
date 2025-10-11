@@ -2,11 +2,11 @@ const axios = require('axios');
 
 // テスト用のリクエストデータ
 const testData = {
-  name: "佐藤家",
-  user_name: "sato_miyuki",
-  role: "mother",
-  family_id: "PJGN9T",
-  icon_emoji: "👩"
+  name: "中村家",
+  user_name: "ゆうや",
+  role: "子供",
+  family_id: "GBE94N",
+  icon_emoji: "⚽️"
 };
 
 async function testRegisterEndpoint() {
