@@ -257,7 +257,9 @@ npm start
     "user": {
       "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
       "username": "花子",
-      "family_id": "PJGN9T"
+      "family_id": "PJGN9T",
+      "role": "母",
+      "icon_emoji": "👩" 
     },
     "posts": [
       {

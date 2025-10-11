@@ -355,7 +355,7 @@ router.get("/users/:user_id/feed", async function(req, res, next) {
     // 1. usersテーブルでuser_idが存在するかチェック
     const { data: userData, error: userCheckError } = await supabase
       .from('users')
-      .select('user_id, username, family_id')
+      .select('user_id, username, family_id, role, icon_emoji') 
       .eq('user_id', user_id)
       .maybeSingle();
 
