@@ -424,6 +424,68 @@ npm start
 }
 ```
 
+### GET /api/posts/{post_id}/comments
+
+投稿のコメント一覧を取得するエンドポイントです。
+
+#### URL パラメータ
+
+- `post_id`: 投稿ID
+
+#### レスポンス
+
+成功時（200）:
+```json
+{
+  "message": "Comments retrieved successfully",
+  "data": {
+    "post": {
+      "post_id": "674dffff-13ac-4cb9-bd54-e855ea563030"
+    },
+    "comments": [
+      {
+        "comment_id": "comment-uuid-1",
+        "text": "素晴らしい投稿ですね！とても楽しく読ませていただきました。",
+        "created_at": "2024-01-15T10:30:00Z",
+        "user": {
+          "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+          "username": "花子",
+          "role": "子供",
+          "icon_emoji": "👧"
+        }
+      },
+      {
+        "comment_id": "comment-uuid-2",
+        "text": "私も同じ気持ちです！",
+        "created_at": "2024-01-15T11:00:00Z",
+        "user": {
+          "user_id": "970d3e66-7927-44ec-aae3-4cd18b2e2c2f",
+          "username": "太郎",
+          "role": "お父さん",
+          "icon_emoji": "👨"
+        }
+      }
+    ]
+  }
+}
+```
+
+投稿が存在しない場合（404）:
+```json
+{
+  "error": "Post not found",
+  "message": "Post with ID '674dffff-13ac-4cb9-bd54-e855ea563030' does not exist"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
 ## テスト
 
 エンドポイントのテストを行うには：
@@ -461,6 +523,11 @@ node test-posts-feed.js
 ### コメント作成エンドポイントのテスト
 ```bash
 node test-comment-create.js
+```
+
+### コメント一覧取得エンドポイントのテスト
+```bash
+node test-comment-retrieve.js
 ```
 
 ## データベーステーブル

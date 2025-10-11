@@ -621,4 +621,104 @@ router.post("/posts/:post_id/comments", async function(req, res, next) {
   }
 });
 
+/* GET /api/posts/{post_id}/comments - 投稿のコメント一覧取得 */
+router.get("/posts/:post_id/comments", async function(req, res, next) {
+  try {
+    const { post_id } = req.params;
+
+    // post_idパラメータのバリデーション
+    if (!post_id) {
+      return res.status(400).json({
+        error: 'Missing required parameter',
+        message: 'post_id parameter is required'
+      });
+    }
+
+    console.log('Looking up comments for post_id:', post_id);
+
+    // 1. postsテーブルでpost_idが存在するかチェック
+    const { data: postData, error: postCheckError } = await supabase
+      .from('posts')
+      .select('post_id')
+      .eq('post_id', post_id)
+      .maybeSingle();
+
+    if (postCheckError) {
+      console.error('Post check error:', postCheckError);
+      return res.status(500).json({
+        error: 'Failed to check post existence',
+        message: postCheckError.message
+      });
+    }
+
+    // 2. 投稿が存在しない場合
+    if (!postData) {
+      return res.status(404).json({
+        error: 'Post not found',
+        message: `Post with ID '${post_id}' does not exist`
+      });
+    }
+
+    console.log('Post found:', postData);
+
+    // 3. post_commentsテーブルからコメントを取得（ユーザー情報も含む）
+    const { data: commentsData, error: commentsError } = await supabase
+      .from('post_comments')
+      .select(`
+        comment_id,
+        text,
+        created_at,
+        user_id,
+        users!inner(
+          username,
+          role,
+          icon_emoji
+        )
+      `)
+      .eq('post_id', post_id)
+      .order('created_at', { ascending: true });
+
+    if (commentsError) {
+      console.error('Comments lookup error:', commentsError);
+      return res.status(500).json({
+        error: 'Failed to fetch comments',
+        message: commentsError.message
+      });
+    }
+
+    console.log('Comments found:', commentsData);
+
+    // レスポンス用のデータを整形
+    const formattedComments = commentsData.map(comment => ({
+      comment_id: comment.comment_id,
+      text: comment.text,
+      created_at: comment.created_at,
+      user: {
+        user_id: comment.user_id,
+        username: comment.users.username,
+        role: comment.users.role,
+        icon_emoji: comment.users.icon_emoji
+      }
+    }));
+
+    // 成功レスポンス
+    res.status(200).json({
+      message: 'Comments retrieved successfully',
+      data: {
+        post: {
+          post_id: postData.post_id
+        },
+        comments: formattedComments
+      }
+    });
+
+  } catch (error) {
+    console.error('Comments lookup error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
 module.exports = router;

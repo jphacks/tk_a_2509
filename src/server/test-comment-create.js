@@ -2,8 +2,8 @@ const axios = require('axios');
 
 // テスト用のリクエストデータ（有効な投稿IDとユーザーIDでコメント）
 const testDataValid = {
-  user_id: "01f4a618-da15-4e7e-a8e4-08ff09c40456", // 有効なユーザーID
-  text: "素晴らしい投稿ですね！とても楽しく読ませていただきました。"
+  user_id: "970d3e66-7927-44ec-aae3-4cd18b2e2c2f", // 有効なユーザーID
+  text: "やばいめっちゃ楽しそう！私も行きたかった！"
 };
 
 // テスト用のリクエストデータ（存在しない投稿IDでコメント）
@@ -19,7 +19,7 @@ const testDataInvalidUser = {
 };
 
 // テスト用の投稿ID（実際の投稿IDに置き換えてください）
-const validPostId = "674dffff-13ac-4cb9-bd54-e855ea563030";
+const validPostId = "e44a6b5b-ebdb-4b84-90ab-d2d52486d691";
 const invalidPostId = "00000000-0000-0000-0000-000000000000";
 
 async function testCommentCreateEndpoint(postId, testData, testName) {
