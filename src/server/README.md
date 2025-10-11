@@ -560,6 +560,62 @@ npm start
 }
 ```
 
+### GET /api/posts/{post\_id}/likes
+
+特定の投稿に対する「いいね！」の合計数と、リアクションしたユーザーの情報を取得するエンドポイントです。
+
+#### URL パラメータ
+
+  - `post_id`: 投稿ID
+
+#### レスポンス
+
+成功時（200）:
+
+```json
+{
+  "message": "Likes retrieved successfully",
+  "data": {
+    "post_id": "e44a6b5b-ebdb-4b84-90ab-d2d52486d691",
+    "like_count": 2,
+    "users": [
+      {
+        "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+        "username": "花子",
+        "role": "子供",
+        "icon_emoji": "👧",
+        "liked_at": "2024-01-15T10:30:00Z"
+      },
+      {
+        "user_id": "970d3e66-7927-44ec-aae3-4cd18b2e2c2f",
+        "username": "太郎",
+        "role": "お父さん",
+        "icon_emoji": "👨",
+        "liked_at": "2024-01-15T11:00:00Z"
+      }
+    ]
+  }
+}
+```
+
+投稿が存在しない場合（404）:
+
+```json
+{
+  "error": "Post not found",
+  "message": "Post with ID 'e44a6b5b-ebdb-4b84-90ab-d2d52486d691' does not exist"
+}
+```
+
+エラー時（400/500）:
+
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
 ## テスト
 
 エンドポイントのテストを行うには：
@@ -609,6 +665,10 @@ node test-comment-retrieve.js
 node test-like-create.js
 ```
 
+### いいね取得エンドポイントのテスト
+```bash
+node test-like-retrieve.js
+```
 ## データベーステーブル
 
 このエンドポイントは以下のSupabaseテーブルを使用します：

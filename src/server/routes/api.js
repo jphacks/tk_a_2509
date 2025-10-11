@@ -865,3 +865,93 @@ router.post("/posts/:post_id/likes", async function(req, res, next) {
 });
 
 module.exports = router;
+
+/* GET /api/posts/{post_id}/likes - 投稿のいいね情報とユーザー一覧取得 */
+router.get("/posts/:post_id/likes", async function(req, res, next) {
+  try {
+    const { post_id } = req.params;
+
+    // post_idパラメータのバリデーション
+    if (!post_id) {
+      return res.status(400).json({
+        error: 'Missing required parameter',
+        message: 'post_id parameter is required'
+      });
+    }
+
+    console.log('Fetching likes and users for post_id:', post_id);
+
+    // 1. postsテーブルでpost_idが存在するかチェック（投稿が存在しないといいねも存在しない）
+    const { data: postData, error: postCheckError } = await supabase
+      .from('posts')
+      .select('post_id')
+      .eq('post_id', post_id)
+      .maybeSingle();
+
+    if (postCheckError) {
+      console.error('Post check error:', postCheckError);
+      return res.status(500).json({
+        error: 'Failed to check post existence',
+        message: postCheckError.message
+      });
+    }
+
+    if (!postData) {
+      return res.status(404).json({
+        error: 'Post not found',
+        message: `Post with ID '${post_id}' does not exist`
+      });
+    }
+
+    // 2. post_likesテーブルをクエリし、いいね！したユーザー情報を取得
+    const { data: likesData, error: likesError } = await supabase
+      .from('post_likes')
+      .select(`
+        id,
+        created_at,
+        user:user_id (
+          user_id,
+          username,
+          role,
+          icon_emoji
+        )
+      `)
+      .eq('post_id', post_id); // 指定された投稿IDに一致するいいね！のみを取得
+
+    if (likesError) {
+      console.error('Likes lookup error:', likesError);
+      return res.status(500).json({
+        error: 'Failed to fetch likes',
+        message: likesError.message
+      });
+    }
+
+    console.log('Total likes found:', likesData.length);
+
+    // 3. レスポンス用にデータを整形
+    const formattedUsers = likesData.map(like => ({
+      user_id: like.user.user_id,
+      username: like.user.username,
+      role: like.user.role,
+      icon_emoji: like.user.icon_emoji,
+      liked_at: like.created_at
+    }));
+
+    // 成功レスポンス
+    res.status(200).json({
+      message: 'Likes retrieved successfully',
+      data: {
+        post_id: post_id,
+        like_count: likesData.length, // 💡 いいね！の合計数
+        users: formattedUsers         // 💡 いいね！したユーザーのリスト
+      }
+    });
+
+  } catch (error) {
+    console.error('Likes lookup error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
