@@ -3,7 +3,7 @@ const axios = require('axios');
 // テスト用のリクエストデータ
 const testData = {
   name: "佐藤家",
-  user_name: "sato_jiro",
+  user_name: "sato_miyuki",
   role: "mother",
   family_id: "PJGN9T",
   icon_emoji: "👩"
