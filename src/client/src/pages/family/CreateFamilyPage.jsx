@@ -4,6 +4,7 @@ import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import EmojiPicker from 'emoji-picker-react';
 import { registerAndCreateFamily } from '../../services/familyAuth'; 
+import { useFamily } from '../../contexts/FamilyContext';
 
 function generateFamilyId() {
   const rand = Math.random().toString(36).slice(-8).toUpperCase();
@@ -12,6 +13,7 @@ function generateFamilyId() {
 
 export default function CreateFamilyPage() {
   const navigate = useNavigate();
+  const { setFamilyId: setCtxFamilyId, setUserId } = useFamily();
   const [familyName, setFamilyName] = useState('');
   const [nickname, setNickname] = useState('');
   const [relation, setRelation] = useState('');
@@ -19,7 +21,6 @@ export default function CreateFamilyPage() {
   const [avatar, setAvatar] = useState('👪');
   const [showPicker, setShowPicker] = useState(false);
   const [loading, setLoading] = useState(false); // ★ loading 状態を追加
-  const [password, setPassword] = useState('');
 
   const containerStyle = {
     maxWidth: '480px',
@@ -97,7 +98,7 @@ async function onCreate() {
     setLoading(true); // ロード開始
     
     try {
-      const data = await registerAndCreateFamily({ 
+    const data = await registerAndCreateFamily({ 
           familyName, 
           nickname, 
           role: relation, 
@@ -106,8 +107,17 @@ async function onCreate() {
       });
       
       console.log('登録成功:', data);
+      // persist familyId so other pages can use it
+      try {
+        setCtxFamilyId(familyId);
+      } catch (e) { /* ignore */ }
+      // if server returned user id, store it in context for posting
+      try {
+        const returnedUserId = data?.data?.user?.user_id;
+        if (returnedUserId) setUserId(returnedUserId);
+      } catch (e) { /* ignore */ }
       alert('家族を作成し、登録に成功しました！');
-      navigate('/timeline'); // 成功したらタイムラインへ遷移
+      navigate(`/timeline/${familyId}`); // 成功したらタイムラインへ遷移
       
     } catch (error) {
       console.error('作成失敗:', error.message);
@@ -126,7 +136,7 @@ async function onCreate() {
   return (
     <div style={containerStyle}>
       <div style={headerStyle}>
-        <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', fontSize: 20 }}>←</button>
+  <div style={{ width: 28 }} />
         <div style={{ flex: 1, textAlign: 'center', fontWeight: 700 }}>家族を作成</div>
         <div style={{ width: 32 }} />
       </div>

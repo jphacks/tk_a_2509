@@ -4,9 +4,11 @@ import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import EmojiPicker from 'emoji-picker-react';
 import { joinExistingFamily } from '../../services/familyAuth'; 
+import { useFamily } from '../../contexts/FamilyContext';
 
 export default function JoinFamilyPage() {
   const navigate = useNavigate();
+  const { setFamilyId: setCtxFamilyId, setUserId } = useFamily();
   const [familyId, setFamilyId] = useState('');
   const [nickname, setNickname] = useState('');
   const [relation, setRelation] = useState('');
@@ -96,11 +98,16 @@ export default function JoinFamilyPage() {
         avatar 
     });
     
-    console.log('参加成功:', data);
-    // TODO: ここでユーザー情報をローカルストレージやContext APIに保存する
-    
+    console.log('参加入成功:', data);
+    // persist familyId in context/localStorage
+    try { setCtxFamilyId(familyId); } catch (e) { /* ignore */ }
+    // if server returned user id, persist it too
+    try {
+      const returnedUserId = data?.data?.user?.user_id;
+      if (returnedUserId) setUserId(returnedUserId);
+    } catch (e) { /* ignore */ }
     alert('家族グループへの参加に成功しました！');
-    navigate('/timeline'); // 成功したらタイムラインへ遷移
+    navigate(`/timeline/${familyId}`); // 成功したらタイムラインへ遷移
 
   } catch (error) {
     console.error('参加失敗:', error.message);
@@ -119,7 +126,7 @@ export default function JoinFamilyPage() {
   return (
     <div style={containerStyle}>
       <div style={headerStyle}>
-        <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', fontSize: 20 }}>←</button>
+  <div style={{ width: 28 }} />
   <div style={{ flex: 1, textAlign: 'center', fontWeight: 700 }}>家族に参加</div>
         <div style={{ width: 32 }} />
       </div>

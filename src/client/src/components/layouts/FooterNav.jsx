@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useFamily } from '../../contexts/FamilyContext';
 
 const navItems = [
   { icon: '🏠', label: 'ホーム', path: '/timeline' },
@@ -12,6 +13,7 @@ const navItems = [
 
 function FooterNav() {
   const navigate = useNavigate();
+  const { familyId } = useFamily();
 
   // ★ CSS変数を参照するようにスタイルを修正
   const navStyle = {
@@ -57,6 +59,12 @@ function FooterNav() {
   
   // ナビゲーションアイテムのクリックハンドラ
   const handleNavigate = (path) => {
+    // if path is /timeline use familyId if available
+    if (path === '/timeline') {
+      if (familyId) navigate(`/timeline/${familyId}`);
+      else navigate('/timeline');
+      return;
+    }
     navigate(path);
   };
 

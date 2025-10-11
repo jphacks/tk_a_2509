@@ -25,7 +25,7 @@ export default function GameCreatePage() {
   return (
     <div style={{ padding: 16, maxWidth: 520, margin: '0 auto', paddingBottom: 120 }}>
       <div style={{ marginBottom: 12 }}>
-        <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', fontSize: 20 }}>←</button>
+  <div style={{ width: 28 }} />
         <h2 style={{ margin: '6px 0 6px' }}>ゲーム作成</h2>
         <div style={{ color: '#666', fontSize: 13 }}>家族の投稿を元にオリジナルのボードゲームを作成しましょう</div>
       </div>

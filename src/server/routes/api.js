@@ -9,7 +9,7 @@ router.get("/users", function(req, res, next) {
   res.send({ users: ["joe", "bernie", "tulsi", "donald", "bill"] });
 });
 
-/* POST /api/auth/register - ユーザー登録とファミリー作成 */
+/* ✅POST /api/auth/register - ユーザー登録とファミリー作成 */
 router.post("/auth/register", async function(req, res, next) {
   try {
     const { name, user_name, role, family_id, icon_emoji } = req.body;
@@ -93,7 +93,7 @@ router.post("/auth/register", async function(req, res, next) {
   }
 });
 
-/* POST /api/auth/join - 既存ファミリーへの参加 */
+/* ✅POST /api/auth/join - 既存ファミリーへの参加 */
 router.post("/auth/join", async function(req, res, next) {
   try {
     const { user_name, role, family_id, icon_emoji } = req.body;
@@ -178,7 +178,7 @@ router.post("/auth/join", async function(req, res, next) {
   }
 });
 
-/* POST /api/posts - 新規投稿作成 */
+/* ✅POST /api/posts - 新規投稿作成 */
 router.post("/posts", async function(req, res, next) {
   try {
     const { user_id, text, image_url } = req.body;
@@ -263,7 +263,7 @@ router.post("/posts", async function(req, res, next) {
   }
 });
 
-/* GET /api/families/{family_id} - 家族メンバー一覧取得 */
+/* ✅GET /api/families/{family_id} - 家族メンバー一覧取得 */
 router.get("/families/:family_id", async function(req, res, next) {
   try {
     const { family_id } = req.params;
@@ -337,7 +337,7 @@ router.get("/families/:family_id", async function(req, res, next) {
   }
 });
 
-/* GET /api/users/{user_id}/feed - 特定ユーザーの投稿一覧取得 */
+/* ✅GET /api/users/{user_id}/feed - 特定ユーザーの投稿一覧取得 */
 router.get("/users/:user_id/feed", async function(req, res, next) {
   try {
     const { user_id } = req.params;
@@ -412,7 +412,7 @@ router.get("/users/:user_id/feed", async function(req, res, next) {
   }
 });
 
-/* GET /api/posts - 全家族の投稿一覧取得（ページネーション対応） */
+/* ✅GET /api/posts - 全家族の投稿一覧取得（ページネーション対応） */
 router.get("/posts", async function(req, res, next) {
   try {
     const { limit = 10, offset = 0 } = req.query;
