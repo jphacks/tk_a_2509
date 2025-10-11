@@ -360,6 +360,70 @@ npm start
 }
 ```
 
+### POST /api/posts/{post_id}/comments
+
+投稿へのコメントを作成するエンドポイントです。
+
+#### URL パラメータ
+
+- `post_id`: 投稿ID
+
+#### リクエストボディ
+
+```json
+{
+  "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+  "text": "素晴らしい投稿ですね！とても楽しく読ませていただきました。"
+}
+```
+
+#### レスポンス
+
+成功時（201）:
+```json
+{
+  "message": "Comment created successfully",
+  "data": {
+    "comment": {
+      "post_id": "post-uuid-1",
+      "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+      "text": "素晴らしい投稿ですね！とても楽しく読ませていただきました。"
+    },
+    "post": {
+      "post_id": "post-uuid-1"
+    },
+    "user": {
+      "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+      "username": "花子"
+    }
+  }
+}
+```
+
+投稿が存在しない場合（404）:
+```json
+{
+  "error": "Post not found",
+  "message": "Post with ID 'post-uuid-1' does not exist"
+}
+```
+
+ユーザーが存在しない場合（404）:
+```json
+{
+  "error": "User not found",
+  "message": "User with ID '01f4a618-da15-4e7e-a8e4-08ff09c40456' does not exist"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
 ## テスト
 
 エンドポイントのテストを行うには：
@@ -394,6 +458,11 @@ node test-user-feed.js
 node test-posts-feed.js
 ```
 
+### コメント作成エンドポイントのテスト
+```bash
+node test-comment-create.js
+```
+
 ## データベーステーブル
 
 このエンドポイントは以下のSupabaseテーブルを使用します：
@@ -415,3 +484,10 @@ node test-posts-feed.js
 - `user_id` (uuid): ユーザーID
 - `text` (string): 投稿テキスト
 - `image_url` (string): 画像URL（オプション）
+
+### post_comments テーブル
+- `comment_id` (uuid): コメントID（自動生成）
+- `post_id` (uuid): 投稿ID
+- `user_id` (uuid): ユーザーID
+- `text` (string): コメントテキスト
+- `created_at` (timestamp): 作成日時（自動生成）

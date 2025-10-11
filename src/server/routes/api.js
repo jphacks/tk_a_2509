@@ -501,4 +501,124 @@ router.get("/posts", async function(req, res, next) {
   }
 });
 
+/* POST /api/posts/{post_id}/comments - 投稿へのコメント作成 */
+router.post("/posts/:post_id/comments", async function(req, res, next) {
+  try {
+    const { post_id } = req.params;
+    const { user_id, text } = req.body;
+
+    // パラメータのバリデーション
+    if (!post_id) {
+      return res.status(400).json({
+        error: 'Missing required parameter',
+        message: 'post_id parameter is required'
+      });
+    }
+
+    if (!user_id || !text) {
+      return res.status(400).json({
+        error: 'Missing required fields',
+        message: 'user_id and text are required'
+      });
+    }
+
+    console.log('Creating comment for post_id:', post_id, 'by user_id:', user_id);
+
+    // 1. postsテーブルでpost_idが存在するかチェック
+    const { data: postData, error: postCheckError } = await supabase
+      .from('posts')
+      .select('post_id')
+      .eq('post_id', post_id)
+      .maybeSingle();
+
+    if (postCheckError) {
+      console.error('Post check error:', postCheckError);
+      return res.status(500).json({
+        error: 'Failed to check post existence',
+        message: postCheckError.message
+      });
+    }
+
+    // 2. 投稿が存在しない場合
+    if (!postData) {
+      return res.status(404).json({
+        error: 'Post not found',
+        message: `Post with ID '${post_id}' does not exist`
+      });
+    }
+
+    console.log('Post found:', postData);
+
+    // 3. usersテーブルでuser_idが存在するかチェック
+    const { data: userData, error: userCheckError } = await supabase
+      .from('users')
+      .select('user_id, username')
+      .eq('user_id', user_id)
+      .maybeSingle();
+
+    if (userCheckError) {
+      console.error('User check error:', userCheckError);
+      return res.status(500).json({
+        error: 'Failed to check user existence',
+        message: userCheckError.message
+      });
+    }
+
+    // 4. ユーザーが存在しない場合
+    if (!userData) {
+      return res.status(404).json({
+        error: 'User not found',
+        message: `User with ID '${user_id}' does not exist`
+      });
+    }
+
+    console.log('User found:', userData);
+
+    // 5. post_commentsテーブルにコメントを作成
+    console.log('Creating comment...');
+    const { data: commentData, error: commentError } = await supabase
+      .from('post_comments')
+      .insert([
+        {
+          post_id: post_id,
+          user_id: user_id,
+          text: text
+        }
+      ])
+      .select();
+
+    if (commentError) {
+      console.error('Comment creation error:', commentError);
+      return res.status(500).json({
+        error: 'Failed to create comment',
+        message: commentError.message
+      });
+    }
+
+    console.log('Comment created:', commentData);
+
+    // 成功レスポンス
+    res.status(201).json({
+      message: 'Comment created successfully',
+      data: {
+        comment: commentData[0],
+        post: {
+          post_id: postData.post_id
+        },
+        user: {
+          user_id: userData.user_id,
+          username: userData.username
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Comment creation error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
 module.exports = router;
