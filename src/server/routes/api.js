@@ -93,4 +93,89 @@ router.post("/auth/register", async function(req, res, next) {
   }
 });
 
+/* POST /api/auth/join - 既存ファミリーへの参加 */
+router.post("/auth/join", async function(req, res, next) {
+  try {
+    const { user_name, role, family_id, icon_emoji } = req.body;
+
+    // リクエストボディのバリデーション
+    if (!user_name || !role || !family_id || !icon_emoji) {
+      return res.status(400).json({
+        error: 'Missing required fields',
+        message: 'user_name, role, family_id, and icon_emoji are required'
+      });
+    }
+
+    // 1. familiesテーブルでfamily_idが存在するかチェック
+    console.log('Checking if family exists...');
+    const { data: existingFamily, error: familyCheckError } = await supabase
+      .from('families')
+      .select('family_id')
+      .eq('family_id', family_id)
+      .single();
+
+    if (familyCheckError) {
+      console.error('Family check error:', familyCheckError);
+      return res.status(500).json({
+        error: 'Failed to check family existence',
+        message: familyCheckError.message
+      });
+    }
+
+    // 2. ファミリーが存在しない場合
+    if (!existingFamily) {
+      return res.status(404).json({
+        error: 'Family not found',
+        message: `Family with ID '${family_id}' does not exist`
+      });
+    }
+
+    console.log('Family found:', existingFamily);
+
+    // 3. UUIDでuser_idを生成
+    const user_id = uuidv4();
+
+    // 4. usersテーブルにユーザーを作成
+    console.log('Creating user for existing family...');
+    const { data: userData, error: userError } = await supabase
+      .from('users')
+      .insert([
+        {
+          user_id: user_id,
+          family_id: family_id,
+          username: user_name,
+          role: role,
+          icon_emoji: icon_emoji
+        }
+      ])
+      .select();
+
+    if (userError) {
+      console.error('User creation error:', userError);
+      return res.status(500).json({
+        error: 'Failed to create user',
+        message: userError.message
+      });
+    }
+
+    console.log('User created:', userData);
+
+    // 成功レスポンス
+    res.status(201).json({
+      message: 'User successfully joined existing family',
+      data: {
+        family: existingFamily,
+        user: userData[0]
+      }
+    });
+
+  } catch (error) {
+    console.error('Join error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
 module.exports = router;

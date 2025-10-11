@@ -81,12 +81,71 @@ npm start
 }
 ```
 
+### POST /api/auth/join
+
+既存のファミリーに参加するエンドポイントです。
+
+#### リクエストボディ
+
+```json
+{
+  "user_name": "sato_hanako", 
+  "role": "daughter",
+  "family_id": "PJGN9T",
+  "icon_emoji": "👧"
+}
+```
+
+#### レスポンス
+
+成功時（201）:
+```json
+{
+  "message": "User successfully joined existing family",
+  "data": {
+    "family": {
+      "name": "佐藤家",
+      "family_id": "PJGN9T"
+    },
+    "user": {
+      "user_id": "generated-uuid",
+      "family_id": "PJGN9T", 
+      "username": "sato_hanako",
+      "role": "daughter",
+      "icon_emoji": "👧"
+    }
+  }
+}
+```
+
+ファミリーが存在しない場合（404）:
+```json
+{
+  "error": "Family not found",
+  "message": "Family with ID 'PJGN9T' does not exist"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
 ## テスト
 
 エンドポイントのテストを行うには：
 
+### 登録エンドポイントのテスト
 ```bash
 node test-register.js
+```
+
+### 参加エンドポイントのテスト
+```bash
+node test-join.js
 ```
 
 ## データベーステーブル
