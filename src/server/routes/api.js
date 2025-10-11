@@ -412,4 +412,93 @@ router.get("/users/:user_id/feed", async function(req, res, next) {
   }
 });
 
+/* GET /api/posts - 全家族の投稿一覧取得（ページネーション対応） */
+router.get("/posts", async function(req, res, next) {
+  try {
+    const { limit = 10, offset = 0 } = req.query;
+
+    // パラメータのバリデーション
+    const limitNum = parseInt(limit);
+    const offsetNum = parseInt(offset);
+
+    if (isNaN(limitNum) || limitNum < 1 || limitNum > 100) {
+      return res.status(400).json({
+        error: 'Invalid limit parameter',
+        message: 'limit must be a number between 1 and 100'
+      });
+    }
+
+    if (isNaN(offsetNum) || offsetNum < 0) {
+      return res.status(400).json({
+        error: 'Invalid offset parameter',
+        message: 'offset must be a number greater than or equal to 0'
+      });
+    }
+
+    console.log('Fetching posts with limit:', limitNum, 'offset:', offsetNum);
+
+    // postsテーブルから投稿を取得（新しい順、ページネーション対応）
+    const { data: postsData, error: postsError } = await supabase
+      .from('posts')
+      .select(`
+        post_id,
+        text,
+        image_url,
+        created_at,
+        user_id,
+        users!inner(
+          username,
+          role,
+          icon_emoji
+        )
+      `)
+      .order('created_at', { ascending: false })
+      .range(offsetNum, offsetNum + limitNum - 1);
+
+    if (postsError) {
+      console.error('Posts lookup error:', postsError);
+      return res.status(500).json({
+        error: 'Failed to fetch posts',
+        message: postsError.message
+      });
+    }
+
+    // レスポンス用のデータを整形
+    const formattedPosts = postsData.map(post => ({
+      post_id: post.post_id,
+      text: post.text,
+      image_url: post.image_url,
+      created_at: post.created_at,
+      user: {
+        user_id: post.user_id,
+        username: post.users.username,
+        role: post.users.role,
+        icon_emoji: post.users.icon_emoji
+      }
+    }));
+
+    console.log('Posts found:', formattedPosts.length);
+
+    // 成功レスポンス
+    res.status(200).json({
+      message: 'Posts retrieved successfully',
+      data: {
+        posts: formattedPosts,
+        pagination: {
+          limit: limitNum,
+          offset: offsetNum,
+          count: formattedPosts.length
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Posts feed lookup error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
 module.exports = router;

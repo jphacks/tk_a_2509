@@ -293,6 +293,73 @@ npm start
 }
 ```
 
+### GET /api/posts
+
+全家族の投稿一覧を取得するエンドポイントです（ページネーション対応）。
+
+#### クエリパラメータ
+
+- `limit` (optional): 取得件数（デフォルト: 10, 最大: 100）
+- `offset` (optional): オフセット（デフォルト: 0）
+
+#### レスポンス
+
+成功時（200）:
+```json
+{
+  "message": "Posts retrieved successfully",
+  "data": {
+    "posts": [
+      {
+        "post_id": "post-uuid-1",
+        "text": "今日は家族でピクニックに行きました！",
+        "image_url": "https://example.com/picnic.jpg",
+        "created_at": "2024-01-15T10:30:00Z",
+        "user": {
+          "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+          "username": "花子",
+          "role": "子供",
+          "icon_emoji": "👧"
+        }
+      },
+      {
+        "post_id": "post-uuid-2",
+        "text": "美味しいケーキを食べました",
+        "image_url": null,
+        "created_at": "2024-01-14T15:20:00Z",
+        "user": {
+          "user_id": "970d3e66-7927-44ec-aae3-4cd18b2e2c2f",
+          "username": "太郎",
+          "role": "お父さん",
+          "icon_emoji": "👨"
+        }
+      }
+    ],
+    "pagination": {
+      "limit": 10,
+      "offset": 0,
+      "count": 2
+    }
+  }
+}
+```
+
+パラメータエラー時（400）:
+```json
+{
+  "error": "Invalid limit parameter",
+  "message": "limit must be a number between 1 and 100"
+}
+```
+
+エラー時（500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
 ## テスト
 
 エンドポイントのテストを行うには：
@@ -320,6 +387,11 @@ node test-families.js
 ### ユーザーフィード取得エンドポイントのテスト
 ```bash
 node test-user-feed.js
+```
+
+### 全投稿フィード取得エンドポイントのテスト
+```bash
+node test-posts-feed.js
 ```
 
 ## データベーステーブル
