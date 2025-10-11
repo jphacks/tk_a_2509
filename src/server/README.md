@@ -239,6 +239,60 @@ npm start
 }
 ```
 
+### GET /api/users/{user_id}/feed
+
+特定ユーザーの投稿一覧を取得するエンドポイントです。
+
+#### URL パラメータ
+
+- `user_id`: ユーザーID
+
+#### レスポンス
+
+成功時（200）:
+```json
+{
+  "message": "User feed retrieved successfully",
+  "data": {
+    "user": {
+      "user_id": "01f4a618-da15-4e7e-a8e4-08ff09c40456",
+      "username": "花子",
+      "family_id": "PJGN9T"
+    },
+    "posts": [
+      {
+        "post_id": "post-uuid-1",
+        "text": "今日は家族でピクニックに行きました！",
+        "image_url": "https://example.com/picnic.jpg",
+        "created_at": "2024-01-15T10:30:00Z"
+      },
+      {
+        "post_id": "post-uuid-2",
+        "text": "美味しいケーキを食べました",
+        "image_url": null,
+        "created_at": "2024-01-14T15:20:00Z"
+      }
+    ]
+  }
+}
+```
+
+ユーザーが存在しない場合（404）:
+```json
+{
+  "error": "User not found",
+  "message": "User with ID '01f4a618-da15-4e7e-a8e4-08ff09c40456' does not exist"
+}
+```
+
+エラー時（400/500）:
+```json
+{
+  "error": "Error type",
+  "message": "Error description"
+}
+```
+
 ## テスト
 
 エンドポイントのテストを行うには：
@@ -261,6 +315,11 @@ node test-posts.js
 ### 家族メンバー一覧取得エンドポイントのテスト
 ```bash
 node test-families.js
+```
+
+### ユーザーフィード取得エンドポイントのテスト
+```bash
+node test-user-feed.js
 ```
 
 ## データベーステーブル

@@ -337,4 +337,79 @@ router.get("/families/:family_id", async function(req, res, next) {
   }
 });
 
+/* GET /api/users/{user_id}/feed - 特定ユーザーの投稿一覧取得 */
+router.get("/users/:user_id/feed", async function(req, res, next) {
+  try {
+    const { user_id } = req.params;
+
+    // user_idパラメータのバリデーション
+    if (!user_id) {
+      return res.status(400).json({
+        error: 'Missing required parameter',
+        message: 'user_id parameter is required'
+      });
+    }
+
+    console.log('Looking up user feed for user_id:', user_id);
+
+    // 1. usersテーブルでuser_idが存在するかチェック
+    const { data: userData, error: userCheckError } = await supabase
+      .from('users')
+      .select('user_id, username, family_id')
+      .eq('user_id', user_id)
+      .maybeSingle();
+
+    if (userCheckError) {
+      console.error('User check error:', userCheckError);
+      return res.status(500).json({
+        error: 'Failed to check user existence',
+        message: userCheckError.message
+      });
+    }
+
+    // 2. ユーザーが存在しない場合
+    if (!userData) {
+      return res.status(404).json({
+        error: 'User not found',
+        message: `User with ID '${user_id}' does not exist`
+      });
+    }
+
+    console.log('User found:', userData);
+
+    // 3. postsテーブルからuser_idに一致する投稿を取得
+    const { data: postsData, error: postsError } = await supabase
+      .from('posts')
+      .select('post_id, text, image_url, created_at')
+      .eq('user_id', user_id)
+      .order('created_at', { ascending: false });
+
+    if (postsError) {
+      console.error('Posts lookup error:', postsError);
+      return res.status(500).json({
+        error: 'Failed to fetch user posts',
+        message: postsError.message
+      });
+    }
+
+    console.log('User posts found:', postsData);
+
+    // 成功レスポンス
+    res.status(200).json({
+      message: 'User feed retrieved successfully',
+      data: {
+        user: userData,
+        posts: postsData || []
+      }
+    });
+
+  } catch (error) {
+    console.error('User feed lookup error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
 module.exports = router;
