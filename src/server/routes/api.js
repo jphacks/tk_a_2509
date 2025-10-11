@@ -178,4 +178,89 @@ router.post("/auth/join", async function(req, res, next) {
   }
 });
 
+/* POST /api/posts - 新規投稿作成 */
+router.post("/posts", async function(req, res, next) {
+  try {
+    const { user_id, text, image_url } = req.body;
+
+    // リクエストボディのバリデーション
+    if (!user_id || !text) {
+      return res.status(400).json({
+        error: 'Missing required fields',
+        message: 'user_id and text are required'
+      });
+    }
+
+    // 1. usersテーブルからuser_idでfamily_idを取得
+    console.log('Looking up user and family_id...');
+    const { data: userData, error: userLookupError } = await supabase
+      .from('users')
+      .select('user_id, family_id, username')
+      .eq('user_id', user_id)
+      .single();
+
+    if (userLookupError) {
+      console.error('User lookup error:', userLookupError);
+      return res.status(500).json({
+        error: 'Failed to lookup user',
+        message: userLookupError.message
+      });
+    }
+
+    // 2. ユーザーが存在しない場合
+    if (!userData) {
+      return res.status(404).json({
+        error: 'User not found',
+        message: `User with ID '${user_id}' does not exist`
+      });
+    }
+
+    console.log('User found:', userData);
+
+    // 3. postsテーブルに投稿を作成
+    console.log('Creating new post...');
+    const { data: postData, error: postError } = await supabase
+      .from('posts')
+      .insert([
+        {
+          family_id: userData.family_id,
+          user_id: user_id,
+          text: text,
+          image_url: image_url || null
+        }
+      ])
+      .select();
+
+    if (postError) {
+      console.error('Post creation error:', postError);
+      return res.status(500).json({
+        error: 'Failed to create post',
+        message: postError.message
+      });
+    }
+
+    console.log('Post created:', postData);
+
+    // 成功レスポンス
+    res.status(201).json({
+      message: 'Post created successfully',
+      data: {
+        post: postData[0],
+        user: {
+          user_id: userData.user_id,
+          username: userData.username,
+          family_id: userData.family_id
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Post creation error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
 module.exports = router;
