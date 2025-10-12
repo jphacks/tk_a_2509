@@ -23,14 +23,14 @@ function LoginPage() {
   };
 
   const logoCircle = {
-    width: '74px',
-    height: '74px',
+    width: '200px',
+    height: '200px',
     borderRadius: '50%',
-    background: 'white',
+    background: 'transparent',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'center',
-    margin: '0 auto 12px auto'
+    margin: '0 auto 24px auto'
   };
 
   const subtitle = {
@@ -73,10 +73,17 @@ function LoginPage() {
 
         <div style={{ textAlign: 'center', marginTop: '14px' }}>
           <div style={logoCircle}>
-            {/* シンプルなアイコンの代替テキスト */}
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="#F08080" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="#F08080"/>
-            </svg>
+            {/* リポジトリの public/assets に置いた画像を表示。img を親にフィットさせて中央表示 */}
+            <img
+              src="/assets/dice-icon.PNG"
+              alt="ダイスアイコン"
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: '50%' }}
+              onError={(e) => {
+                // 画像が無効/空の場合のフォールバック（簡易SVGを data URL としてセット）
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="%23F08080" d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
+              }}
+            />
           </div>
 
           <h1 style={{ margin: '6px 0 6px 0', fontSize: '30px', color: 'white' }}>おかえりすごろく</h1>
