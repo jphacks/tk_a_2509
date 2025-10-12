@@ -93,7 +93,6 @@ export default function AccountPage() {
             <div style={{ fontSize: 20, fontWeight: 700 }}>{user.username}</div>
             <div style={{ color: '#666' }}>{user.role}</div>
             <div style={{ marginTop: 8, display: 'flex', gap: 12 }}>
-              <div>役割: <strong>{user.role}</strong></div>
               <div>投稿: <strong>{user.posts}</strong></div>
               <div>写真: <strong>{user.photos}</strong></div>
             </div>
