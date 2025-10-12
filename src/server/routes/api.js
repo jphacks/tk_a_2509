@@ -1,5 +1,7 @@
 const express = require("express");
 const { v4: uuidv4 } = require('uuid');
+const fs = require('fs'); // ファイルシステムモジュールを追加
+const path = require('path'); // パス操作モジュールを追加
 const supabase = require('../supabaseClient');
 const router = express.Router();
 
@@ -859,6 +861,243 @@ router.post("/posts/:post_id/likes", async function(req, res, next) {
     console.error('Like creation error:', error);
     res.status(500).json({
       error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
+module.exports = router;
+
+/* GET /api/posts/{post_id}/likes - 投稿のいいね情報とユーザー一覧取得 */
+router.get("/posts/:post_id/likes", async function(req, res, next) {
+  try {
+    const { post_id } = req.params;
+
+    // post_idパラメータのバリデーション
+    if (!post_id) {
+      return res.status(400).json({
+        error: 'Missing required parameter',
+        message: 'post_id parameter is required'
+      });
+    }
+
+    console.log('Fetching likes and users for post_id:', post_id);
+
+    // 1. postsテーブルでpost_idが存在するかチェック（投稿が存在しないといいねも存在しない）
+    const { data: postData, error: postCheckError } = await supabase
+      .from('posts')
+      .select('post_id')
+      .eq('post_id', post_id)
+      .maybeSingle();
+
+    if (postCheckError) {
+      console.error('Post check error:', postCheckError);
+      return res.status(500).json({
+        error: 'Failed to check post existence',
+        message: postCheckError.message
+      });
+    }
+
+    if (!postData) {
+      return res.status(404).json({
+        error: 'Post not found',
+        message: `Post with ID '${post_id}' does not exist`
+      });
+    }
+
+    // 2. post_likesテーブルをクエリし、いいね！したユーザー情報を取得
+    const { data: likesData, error: likesError } = await supabase
+      .from('post_likes')
+      .select(`
+        id,
+        created_at,
+        user:user_id (
+          user_id,
+          username,
+          role,
+          icon_emoji
+        )
+      `)
+      .eq('post_id', post_id); // 指定された投稿IDに一致するいいね！のみを取得
+
+    if (likesError) {
+      console.error('Likes lookup error:', likesError);
+      return res.status(500).json({
+        error: 'Failed to fetch likes',
+        message: likesError.message
+      });
+    }
+
+    console.log('Total likes found:', likesData.length);
+
+    // 3. レスポンス用にデータを整形
+    const formattedUsers = likesData.map(like => ({
+      user_id: like.user.user_id,
+      username: like.user.username,
+      role: like.user.role,
+      icon_emoji: like.user.icon_emoji,
+      liked_at: like.created_at
+    }));
+
+    // 成功レスポンス
+    res.status(200).json({
+      message: 'Likes retrieved successfully',
+      data: {
+        post_id: post_id,
+        like_count: likesData.length, // 💡 いいね！の合計数
+        users: formattedUsers         // 💡 いいね！したユーザーのリスト
+      }
+    });
+
+  } catch (error) {
+    console.error('Likes lookup error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
+// Node.jsのバックエンドコード
+const { GoogleGenAI } = require("@google/genai");
+
+// Node.jsの環境変数からAPIキーを読み込む
+const geminiKey = process.env.GEMINI_API_KEY; 
+
+if (!geminiKey) {
+  console.error("GEMINI_API_KEY is missing. AI routes will not function.");
+}
+
+const ai = new GoogleGenAI({ apiKey: geminiKey });
+
+// --- プロンプトファイルの読み込み処理 ---
+let sugorokuPrompt;
+try {
+    // __dirname は現在のファイルが配置されているディレクトリのパス
+    const promptPath = path.join(__dirname, 'prompt.md'); 
+    // 同期的にファイルを読み込み、UTF-8文字列として格納
+    sugorokuPrompt = fs.readFileSync(promptPath, 'utf8'); 
+    console.log("Successfully loaded sugoroku prompt from prompt.md.");
+} catch (e) {
+    // ファイル読み込みに失敗した場合
+    console.error("Failed to load prompt.md:", e);
+    sugorokuPrompt = ""; // プロンプトを空にしておき、後のエラーハンドリングに任せる
+}
+
+
+/* POST /api/game/generate - 投稿データに基づいたAI文章生成 */
+router.post("/game/generate", async function(req, res, next) {
+  try {
+    // 💡 修正点 1: リクエストボディから family_id のみを取得
+    const { family_id } = req.body; 
+
+    // 💡 修正点 2: family_id のバリデーション
+    if (!family_id) {
+        return res.status(400).json({
+            error: 'Missing required field',
+            message: 'family_id is required in the request body.'
+        });
+    }
+
+    // プロンプトファイルがロードされているかチェック
+    if (!sugorokuPrompt) {
+         return res.status(500).json({
+            error: 'AI prompt is missing',
+            message: 'The prompt.md file could not be loaded on the server.'
+        });
+    }
+
+    // 1. Supabaseから family_id に一致する投稿データを取得
+    console.log(`Fetching all posts for family_id: ${family_id} for AI context...`);
+    
+    const { data: postsData, error: postsError } = await supabase
+        .from('posts')
+        .select(`
+            post_id,
+            text,
+            image_url,
+            created_at,
+            users!inner(
+                username,
+                role,
+                icon_emoji
+            )
+        `)
+        // 💡 修正点 3: family_id でフィルタリング
+        .eq('family_id', family_id)
+        .order('created_at', { ascending: false }); 
+
+    if (postsError) {
+        console.error('Posts lookup error:', postsError);
+        return res.status(500).json({
+            error: 'Failed to fetch posts from DB for AI generation',
+            message: postsError.message
+        });
+    }
+
+    // 投稿が25件未満の場合はエラー
+    if (postsData.length < 25) {
+        return res.status(400).json({
+            error: 'Insufficient data',
+            message: `At least 25 posts are required to create the board for family ${family_id}, but only ${postsData.length} found.`
+        });
+    }
+
+    // 2. 取得したデータをAIに渡すためのJSON文字列に整形
+    const aiData = postsData.map(post => ({
+        post_id: post.post_id,
+        text: post.text,
+        image_url: post.image_url,
+        created_at: post.created_at,
+        user_role: post.users.role, 
+        username: post.users.username 
+    }));
+    
+    const postsDataString = JSON.stringify(aiData, null, 2);
+
+    // 3. プロンプトの構築
+    const fullPrompt = `${sugorokuPrompt}\n\n[POSTS_DATA]\n${postsDataString}`;
+
+    // 4. Gemini APIの呼び出し
+    console.log('Sending complex RAG-like request to Gemini API...');
+    const response = await ai.models.generateContent({
+        model: "gemini-2.5-pro", 
+        contents: [
+            { role: "user", parts: [{ text: fullPrompt }] }
+        ]
+    });
+
+    const generatedText = response.text.trim();
+
+    // 5. JSONのパースとエラー処理
+    let generatedJson;
+    try {
+        // AIが返したテキストから、Markdownのコードブロック記号（```json や ```）を削除
+        const cleanedText = generatedText
+            .replace(/^```json\s*/, '') // 行頭の ```json を削除
+            .replace(/\s*```$/, '')      // 行末の ``` を削除
+            .trim();
+
+        generatedJson = JSON.parse(cleanedText);
+    } catch (e) {
+        console.error('Failed to parse AI response JSON:', e);
+        // パース失敗時も、元のAI出力を返すことでデバッグに役立てる
+        return res.status(500).json({
+            error: 'AI did not return valid JSON.',
+            raw_ai_output: generatedText
+        });
+    }
+
+    // 6. 成功レスポンスの返却
+    res.status(200).json({
+        message: 'Sugoroku board generated successfully by AI',
+        data: generatedJson
+    });
+
+  } catch (error) {
+    console.error('AI generation error:', error);
+    res.status(500).json({
+      error: 'Internal server error during AI generation',
       message: error.message
     });
   }

@@ -5,7 +5,9 @@
   "scripts": {
     "start": "node ./bin/www"
   },
+  "type": "commonjs",
   "dependencies": {
+    "@google/genai": "^1.24.0",
     "@supabase/supabase-js": "^2.39.0",
     "axios": "^1.6.0",
     "cookie-parser": "~1.4.4",
