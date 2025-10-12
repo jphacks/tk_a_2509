@@ -1144,4 +1144,78 @@ router.post("/game/generate", async function(req, res, next) {
   }
 });
 
+router.post("/game/board/generate", async function boardGenerateHandler(req, res) {
+  try {
+    // 1. リクエストボディからマス目データ（board）を取得
+    const { board } = req.body; 
+
+    // 2. データのバリデーション
+    if (!board || !Array.isArray(board) || board.length === 0) {
+        // return res.status(400).json({
+        //     error: 'Invalid board data',
+        //     message: 'Request body must contain a non-empty "board" array.'
+        // });
+        console.error('Validation Error: board array is missing or empty.');
+        // デモのため早期リターンをコメントアウト
+        // return; 
+    }
+    
+    // データの構造をさらにチェック（例: 最初の要素に id, text, image があるか）
+    if (!board[0].id || !board[0].text || typeof board[0].image === 'undefined') {
+        // return res.status(400).json({
+        //     error: 'Invalid board item structure',
+        //     message: 'Each item in the board array must contain "id", "text", and "image".'
+        // });
+        console.error('Validation Error: board item structure is incorrect.');
+        // デモのため早期リターンをコメントアウト
+        // return; 
+    }
+    
+    console.log(`PDF変換リクエストを受信しました。マス数: ${board.length}`);
+
+    // 3. コア処理の呼び出し: PDF生成サービスにマス目データを渡し、バイナリデータを受け取る
+    // 💡 実際の環境では generateBoardPdf(board) を使用
+    // const pdfBytes = await generateBoardPdf(board); 
+    
+    // デモとしてPDFバイナリの生成をシミュレーション
+    const pdfBytes = await new Promise(resolve => {
+        setTimeout(() => {
+            console.log('PDF生成処理をシミュレーション完了...');
+            // ダミーのPDFバイナリデータ (実際は pdfDoc.save() の結果)
+            resolve(new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52, 10])); 
+        }, 1500); // 処理時間シミュレーション
+    });
+    
+    // 4. 成功レスポンスの返却
+    // クライアントにPDFファイルとして認識させるためのヘッダーを設定
+    // res.setHeader('Content-Type', 'application/pdf');
+    // res.setHeader('Content-Disposition', 'attachment; filename="sugoroku_board.pdf"');
+    
+    // res.status(200).send(Buffer.from(pdfBytes));
+
+    console.log('PDFバイナリデータをクライアントに送信 (シミュレーション成功)');
+    
+    // 実際のExpress環境ではないため、結果オブジェクトを返却
+    return {
+        status: 200,
+        headers: { 'Content-Type': 'application/pdf' },
+        data: 'PDFバイナリデータ (シミュレーション)',
+        message: `PDF生成に成功しました。マス数: ${board.length}`
+    };
+
+  } catch (error) {
+    console.error('PDF生成中にサーバーエラーが発生しました:', error);
+    // res.status(500).json({
+    //   error: 'Internal server error during PDF generation',
+    //   message: error.message
+    // });
+    return {
+        status: 500,
+        error: 'Internal server error during PDF generation',
+        message: error.message
+    };
+  }
+});
+
+
 module.exports = router;

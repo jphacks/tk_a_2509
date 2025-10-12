@@ -41,12 +41,21 @@ async function testGenerateEndpoint(testData, testName, expectedStatus) {
         
         // 💡 修正点: 検証をパスしたレスポンスの要約を表示
         console.log('\n--- Generated Board Sample (Validated) ---');
-        console.log('Start Mass (ID 1):', board[0]);
-        console.log('Mass 2:', board[1]);
-        console.log('Mass 3:', board[2]);
-        console.log('... (omitted) ...');
-        // 配列の最後の要素 (ID 25)
-        console.log('Goal Mass (ID 25):', board[board.length - 1]); 
+        for (let i = 0; i < board.length; i++) {
+            // 最初の要素 (ID 1)
+            if (i === 0) {
+                console.log('Start Mass (ID 1):', board[i]);
+            }
+            // 最後の要素 (ID 25)
+            else if (i === board.length - 1) {
+                console.log('Goal Mass (ID 25):', board[i]);
+            }
+            // その他の要素 (ID 2, 3, ...)
+            else {
+                // IDはインデックス + 1
+                console.log(`Mass ${i + 1}:`, board[i]); 
+            }
+        }
         console.log('-------------------------------------------\n');
         
     } else if (isLengthCorrect) {
