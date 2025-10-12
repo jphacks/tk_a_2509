@@ -271,7 +271,25 @@ export default function ProfilePage() {
                 </div>
               )}
               <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'center' }}>
-                <button onClick={() => toggleLike(p.id)} disabled={!!p.liked} style={{ background: 'none', border: 'none', cursor: p.liked ? 'default' : 'pointer', color: p.liked ? 'var(--color-primary)' : 'inherit' }}>❤️ {p.likes || 0}</button>
+                <button
+                  onClick={() => toggleLike(p.id)}
+                  aria-pressed={!!p.liked}
+                  title={p.liked ? 'いいね済み' : 'いいね'}
+                  disabled={!!p.liked}
+                  style={{
+                    background: p.liked ? 'rgba(255,0,0,0.08)' : 'transparent',
+                    border: 'none',
+                    cursor: p.liked ? 'default' : 'pointer',
+                    color: p.liked ? 'var(--color-primary)' : 'inherit',
+                    padding: '6px 10px',
+                    borderRadius: 8,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <span style={{ fontSize: 16 }}>{p.liked ? '❤️' : '🤍'}</span>
+                </button>
                 <button onClick={() => toggleComments(p.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>💬 {(p.comments || []).length}</button>
               </div>
               {showComments[p.id] && (

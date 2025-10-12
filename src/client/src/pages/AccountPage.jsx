@@ -260,7 +260,24 @@ export default function AccountPage() {
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'center' }}>
-                  <button onClick={() => toggleLike(post.post_id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: post.liked ? 'var(--color-primary)' : 'inherit' }}>❤️ {post.likes || 0}</button>
+                  <button
+                    onClick={() => toggleLike(post.post_id)}
+                    aria-pressed={!!post.liked}
+                    title={post.liked ? 'いいね済み' : 'いいね'}
+                    style={{
+                      background: post.liked ? 'rgba(255,0,0,0.08)' : 'transparent',
+                      border: 'none',
+                      cursor: post.liked ? 'default' : 'pointer',
+                      color: post.liked ? 'var(--color-primary)' : 'inherit',
+                      padding: '6px 10px',
+                      borderRadius: 8,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <span style={{ fontSize: 16 }}>{post.liked ? '❤️' : '🤍'}</span>
+                  </button>
                   <button onClick={() => toggleComments(post.post_id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>💬 {(post.comments || []).length}</button>
                 </div>
                 {showComments[post.post_id] && (
