@@ -616,6 +616,65 @@ npm start
 }
 ```
 
+
+### POST /api/game/generate 🚀
+
+家族の投稿データに基づき、すごろくボード（25マス）を AI が自動生成するエンドポイントです。
+
+#### ⚠️ 必須事項
+
+  * サーバーの同じディレクトリに **`prompt.md`** ファイルが配置され、AIへの指示が記述されている必要があります。
+  * `.env`ファイルに **`GEMINI_API_KEY`** が設定されている必要があります。
+  * リクエストで指定された `family_id` に、データベース上で**最低 25 件**の投稿が紐づいている必要があります。
+
+<br>
+
+#### リクエストボディ
+
+ボードを生成する対象の `family_id` のみを送信します。
+
+```json
+{
+  "family_id": "PJGN9T" 
+}
+```
+
+#### レスポンス
+
+##### 成功時（200 OK）
+
+AIがプロンプトの制約に従って生成した**25マス**のすごろくボードがJSON形式で返されます。
+
+```json
+{
+  "message": "Sugoroku board generated successfully by AI",
+  "data": {
+    "board": [
+      {
+        "id": 1,
+        "text": "「レポートが終わらないよぅ！」家族全員から天才的なひらめきをもらえたら、3マス進む！",
+        "image": ""
+      },
+      {
+        "id": 4,
+        "text": "楽しかったピクニックの写真を公開！この日の思い出を誰よりも早くジェスチャーで当てたら、もう一度サイコロを振る。",
+        "image": "https://example.com/picnic.jpg"
+      },
+      // ... (ID 1から25までの全25マスが続く) ...
+    ]
+  }
+}
+```
+
+#### エラー時（400/500）
+
+| Status | エラーケース | レスポンスメッセージ例 |
+| :--- | :--- | :--- |
+| **400** | `family_id`が未指定。 | `"family_id is required in the request body."` |
+| **400** | 投稿データが25件未満。 | `"At least 25 posts are required to create the board for family PJGN9T, but only 15 found."` |
+| **500** | AIが厳密なJSONを返せなかった。 | `"AI did not return valid JSON."` (デバッグ用に `raw_ai_output` が含まれます) |
+| **500** | `prompt.md`ファイルの読み込み失敗。 | `"The prompt.md file could not be loaded on the server."` |
+
 ## テスト
 
 エンドポイントのテストを行うには：
@@ -668,6 +727,11 @@ node test-like-create.js
 ### いいね取得エンドポイントのテスト
 ```bash
 node test-like-retrieve.js
+```
+
+### ゲーム生成エンドポイントのテスト
+```bash
+node test-game-generate.js
 ```
 ## データベーステーブル
 
