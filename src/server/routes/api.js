@@ -355,7 +355,7 @@ router.get("/users/:user_id/feed", async function(req, res, next) {
     // 1. usersテーブルでuser_idが存在するかチェック
     const { data: userData, error: userCheckError } = await supabase
       .from('users')
-      .select('user_id, username, family_id')
+      .select('user_id, username, family_id, role, icon_emoji') 
       .eq('user_id', user_id)
       .maybeSingle();
 
@@ -714,6 +714,149 @@ router.get("/posts/:post_id/comments", async function(req, res, next) {
 
   } catch (error) {
     console.error('Comments lookup error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error.message
+    });
+  }
+});
+
+/* POST /api/posts/{post_id}/likes - 投稿へのいいね作成 */
+router.post("/posts/:post_id/likes", async function(req, res, next) {
+  try {
+    const { post_id } = req.params;
+    const { user_id } = req.body;
+
+    // パラメータのバリデーション
+    if (!post_id) {
+      return res.status(400).json({
+        error: 'Missing required parameter',
+        message: 'post_id parameter is required'
+      });
+    }
+
+    if (!user_id) {
+      return res.status(400).json({
+        error: 'Missing required field',
+        message: 'user_id is required'
+      });
+    }
+
+    console.log('Creating like for post_id:', post_id, 'by user_id:', user_id);
+
+    // 1. postsテーブルでpost_idが存在するかチェック
+    const { data: postData, error: postCheckError } = await supabase
+      .from('posts')
+      .select('post_id')
+      .eq('post_id', post_id)
+      .maybeSingle();
+
+    if (postCheckError) {
+      console.error('Post check error:', postCheckError);
+      return res.status(500).json({
+        error: 'Failed to check post existence',
+        message: postCheckError.message
+      });
+    }
+
+    // 2. 投稿が存在しない場合
+    if (!postData) {
+      return res.status(404).json({
+        error: 'Post not found',
+        message: `Post with ID '${post_id}' does not exist`
+      });
+    }
+
+    console.log('Post found:', postData);
+
+    // 3. usersテーブルでuser_idが存在するかチェック
+    const { data: userData, error: userCheckError } = await supabase
+      .from('users')
+      .select('user_id, username')
+      .eq('user_id', user_id)
+      .maybeSingle();
+
+    if (userCheckError) {
+      console.error('User check error:', userCheckError);
+      return res.status(500).json({
+        error: 'Failed to check user existence',
+        message: userCheckError.message
+      });
+    }
+
+    // 4. ユーザーが存在しない場合
+    if (!userData) {
+      return res.status(404).json({
+        error: 'User not found',
+        message: `User with ID '${user_id}' does not exist`
+      });
+    }
+
+    console.log('User found:', userData);
+
+    // 5. 既にいいねが存在するかチェック
+    const { data: existingLike, error: likeCheckError } = await supabase
+      .from('post_likes')
+      .select('id')
+      .eq('post_id', post_id)
+      .eq('user_id', user_id)
+      .maybeSingle();
+
+    if (likeCheckError) {
+      console.error('Like check error:', likeCheckError);
+      return res.status(500).json({
+        error: 'Failed to check existing like',
+        message: likeCheckError.message
+      });
+    }
+
+    // 6. 既にいいねが存在する場合
+    if (existingLike) {
+      return res.status(409).json({
+        error: 'Like already exists',
+        message: 'User has already liked this post'
+      });
+    }
+
+    // 7. post_likesテーブルにいいねを作成
+    console.log('Creating like...');
+    const { data: likeData, error: likeError } = await supabase
+      .from('post_likes')
+      .insert([
+        {
+          post_id: post_id,
+          user_id: user_id
+        }
+      ])
+      .select();
+
+    if (likeError) {
+      console.error('Like creation error:', likeError);
+      return res.status(500).json({
+        error: 'Failed to create like',
+        message: likeError.message
+      });
+    }
+
+    console.log('Like created:', likeData);
+
+    // 成功レスポンス
+    res.status(201).json({
+      message: 'Like created successfully',
+      data: {
+        like: likeData[0],
+        post: {
+          post_id: postData.post_id
+        },
+        user: {
+          user_id: userData.user_id,
+          username: userData.username
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Like creation error:', error);
     res.status(500).json({
       error: 'Internal server error',
       message: error.message
