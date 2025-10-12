@@ -11,7 +11,7 @@ router.get("/users", function(req, res, next) {
   res.send({ users: ["joe", "bernie", "tulsi", "donald", "bill"] });
 });
 
-/* POST /api/auth/register - ユーザー登録とファミリー作成 */
+/* ✅POST /api/auth/register - ユーザー登録とファミリー作成 */
 router.post("/auth/register", async function(req, res, next) {
   try {
     const { name, user_name, role, family_id, icon_emoji } = req.body;
@@ -95,7 +95,7 @@ router.post("/auth/register", async function(req, res, next) {
   }
 });
 
-/* POST /api/auth/join - 既存ファミリーへの参加 */
+/* ✅POST /api/auth/join - 既存ファミリーへの参加 */
 router.post("/auth/join", async function(req, res, next) {
   try {
     const { user_name, role, family_id, icon_emoji } = req.body;
@@ -180,7 +180,7 @@ router.post("/auth/join", async function(req, res, next) {
   }
 });
 
-/* POST /api/posts - 新規投稿作成 */
+/* ✅POST /api/posts - 新規投稿作成 */
 router.post("/posts", async function(req, res, next) {
   try {
     const { user_id, text, image_url } = req.body;
@@ -265,7 +265,7 @@ router.post("/posts", async function(req, res, next) {
   }
 });
 
-/* GET /api/families/{family_id} - 家族メンバー一覧取得 */
+/* ✅GET /api/families/{family_id} - 家族メンバー一覧取得 */
 router.get("/families/:family_id", async function(req, res, next) {
   try {
     const { family_id } = req.params;
@@ -339,7 +339,7 @@ router.get("/families/:family_id", async function(req, res, next) {
   }
 });
 
-/* GET /api/users/{user_id}/feed - 特定ユーザーの投稿一覧取得 */
+/* ✅GET /api/users/{user_id}/feed - 特定ユーザーの投稿一覧取得 */
 router.get("/users/:user_id/feed", async function(req, res, next) {
   try {
     const { user_id } = req.params;
@@ -414,7 +414,7 @@ router.get("/users/:user_id/feed", async function(req, res, next) {
   }
 });
 
-/* GET /api/posts - 全家族の投稿一覧取得（ページネーション対応） */
+/* ✅GET /api/posts - 全家族の投稿一覧取得（ページネーション対応） */
 router.get("/posts", async function(req, res, next) {
   try {
     const { limit = 10, offset = 0 } = req.query;
@@ -1058,16 +1058,57 @@ router.post("/game/generate", async function(req, res, next) {
     // 3. プロンプトの構築
     const fullPrompt = `${sugorokuPrompt}\n\n[POSTS_DATA]\n${postsDataString}`;
 
-    // 4. Gemini APIの呼び出し
-    console.log('Sending complex RAG-like request to Gemini API...');
-    const response = await ai.models.generateContent({
-        model: "gemini-2.5-pro", 
-        contents: [
-            { role: "user", parts: [{ text: fullPrompt }] }
-        ]
-    });
+  // 4. 開発環境またはAPIキーが未設定の場合はモック応答を返す
+  if (!geminiKey || process.env.NODE_ENV === 'development') {
+    console.log('GEMINI_API_KEY missing or development mode - returning mock AI response for /api/game/generate');
+    // 簡易のモックJSONを作成（実際はAIが返す形式に合わせる）
+    const mock = {
+      title: 'モック：家族すごろく',
+      cells: Array.from({ length: 12 }).map((_, i) => ({
+        id: i + 1,
+        title: `マス ${i + 1}`,
+        text: i % 3 === 0 ? 'チャレンジ (モック)' : (i % 3 === 1 ? 'ヒント (モック)' : 'ボーナス (モック)'),
+        color: i % 2 === 0 ? '#fff' : '#f8fafc'
+      }))
+    };
 
-    const generatedText = response.text.trim();
+    return res.status(200).json({ message: 'Mock generation (development)', data: mock });
+  }
+
+  // 4. Gemini APIの呼び出し
+  console.log('Sending complex RAG-like request to Gemini API...');
+  let response;
+  try {
+    response = await ai.models.generateContent({
+      model: "gemini-2.5-pro", 
+      contents: [
+        { role: "user", parts: [{ text: fullPrompt }] }
+      ]
+    });
+  } catch (err) {
+    console.error('Initial call to Gemini failed:', err.message || err);
+    // 特定の ByteString エラーが発生したら、Unicode を \uXXXX 形式に変換してリトライ
+    const msg = (err && err.message) ? err.message : '';
+    if (msg.includes('ByteString') || msg.includes('Cannot convert argument to a ByteString')) {
+      console.log('Detected ByteString conversion error. Retrying with escaped Unicode prompt...');
+      const escaped = fullPrompt.replace(/[^\x00-\xFF]/g, (ch) => {
+        return `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`;
+      });
+      try {
+        response = await ai.models.generateContent({
+          model: "gemini-2.5-pro",
+          contents: [ { role: "user", parts: [{ text: escaped }] } ]
+        });
+      } catch (err2) {
+        console.error('Retry with escaped prompt also failed:', err2.message || err2);
+        throw err2; // outer catch will handle
+      }
+    } else {
+      throw err; // rethrow original
+    }
+  }
+
+  const generatedText = response.text.trim();
 
     // 5. JSONのパースとエラー処理
     let generatedJson;
