@@ -3,6 +3,31 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useFamily } from '../contexts/FamilyContext';
 import axios from 'axios';
 
+// localStorage key helper for liked posts per user
+const likedKeyFor = (userId) => `likedPosts:${userId}`;
+
+function loadLikedSet(userId) {
+  if (!userId) return new Set();
+  try {
+    const raw = window.localStorage.getItem(likedKeyFor(userId));
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function saveLikedSet(userId, set) {
+  if (!userId) return;
+  try {
+    const arr = Array.from(set);
+    window.localStorage.setItem(likedKeyFor(userId), JSON.stringify(arr));
+  } catch (e) {
+    // ignore
+  }
+}
+
 export default function TimelinePage() {
   // APIから取得するデータのためのStateを定義
   const [familyInfo, setFamilyInfo] = useState(null); // 家族情報（家族名など）
@@ -12,7 +37,7 @@ export default function TimelinePage() {
 
   // URLの :family_id を取得するために useParams を使用
   const params = useParams();
-  const { familyId: persistedFamilyId, setFamilyInfo: setCtxFamilyInfo } = useFamily();
+  const { familyId: persistedFamilyId, setFamilyInfo: setCtxFamilyInfo, userId: ctxUserId } = useFamily();
   const { family_id } = params;
   // URL の family_id がなければ context/localStorage の familyId を使う
   const effectiveFamilyId = family_id || persistedFamilyId;
@@ -64,20 +89,49 @@ export default function TimelinePage() {
           // 家族メンバーの user_id リストを作る
           const memberIds = new Set((data.members || []).map(m => m.user_id));
 
+          // クライアント保存済みのいいねセットを取得（userId を優先）
+          const currentUserId = ctxUserId || window.localStorage.getItem('userId') || null;
+          const clientLiked = loadLikedSet(currentUserId);
+
           const familyPosts = postsData
             .filter(p => memberIds.has(p.user.user_id))
-            .map(p => ({
-              id: p.post_id,
-              author: p.user.username,
-              time: p.created_at,
-              text: p.text,
-              image_url: p.image_url,
-              likes: 0,
-              liked: false,
-              comments: []
-            }));
+            .map(p => {
+              const baseLikes = (p.likes_count || p.likes || 0);
+              const clientHas = clientLiked.has(p.post_id);
+              // サーバが liked を返している場合はそれを尊重し、なければクライアント側でのいいねを反映
+              const serverLiked = !!p.liked;
+              const liked = serverLiked || clientHas;
+              const likes = baseLikes + (clientHas && !serverLiked ? 1 : 0);
+              return {
+                id: p.post_id,
+                author: p.user.username,
+                time: p.created_at,
+                text: p.text,
+                image_url: p.image_url,
+                likes,
+                liked,
+                comments: []
+              };
+            });
 
           setPosts(familyPosts);
+
+          // クライアント側で各投稿のコメントを並列取得して posts に添付する（サーバは変更しない）
+          try {
+            const postIds = familyPosts.map(p => p.id).filter(Boolean);
+            if (postIds.length > 0) {
+              const commentPromises = postIds.map(id =>
+                axios.get(`/api/posts/${id}/comments`)
+                  .then(r => ({ id, comments: (r.data?.data?.comments || []).map(c => ({ id: c.comment_id, author: c.user.username, text: c.text, time: c.created_at })) }))
+                  .catch(() => ({ id, comments: [] }))
+              );
+              const results = await Promise.all(commentPromises);
+              const commentsMap = results.reduce((acc, cur) => { acc[cur.id] = cur.comments; return acc; }, {});
+              setPosts((prev) => prev.map(p => ({ ...p, comments: commentsMap[p.id] || [] })));
+            }
+          } catch (e) {
+            console.error('Failed to fetch comments for posts', e.response?.data || e.message || e);
+          }
         } catch (e) {
           // Axios のエラー詳細を見やすく出力
           console.error('Failed to fetch posts for timeline', e.response?.data || e.message || e);
@@ -135,19 +189,88 @@ export default function TimelinePage() {
   };
 
 
-  function toggleLike(postId) {
-    setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 } : p));
+  async function toggleLike(postId) {
+    // client-side one-shot like with persistence
+    const currentUserId = ctxUserId || window.localStorage.getItem('userId') || null;
+    if (!currentUserId) {
+      alert('ユーザーが設定されていません。いいねするにはアカウントを作成/参加してください。');
+      return;
+    }
+
+    // get current state
+    const prev = posts.find(p => p.id === postId);
+    if (!prev) return;
+    if (prev.liked) return; // already liked
+
+    // optimistic update
+    setPosts((ps) => ps.map(p => p.id === postId ? { ...p, liked: true, likes: (p.likes || 0) + 1 } : p));
+
+    // update local storage liked set
+    const likedSet = loadLikedSet(currentUserId);
+    likedSet.add(postId);
+    saveLikedSet(currentUserId, likedSet);
+
+    // send to server, but if it fails (except 409) rollback local change
+    try {
+      await axios.post(`/api/posts/${postId}/likes`, { user_id: currentUserId });
+    } catch (err) {
+      const status = err.response?.status;
+      if (status === 409) {
+        // already exists on server, fine
+        return;
+      }
+      // rollback
+      const rollbackSet = loadLikedSet(currentUserId);
+      rollbackSet.delete(postId);
+      saveLikedSet(currentUserId, rollbackSet);
+      setPosts((ps) => ps.map(p => p.id === postId ? { ...p, liked: false, likes: Math.max(0, (p.likes || 1) - 1) } : p));
+      console.error('Failed to persist like', err.response?.data || err.message || err);
+      alert('いいねの反映に失敗しました。');
+    }
   }
-  function toggleComments(postId) {
-    setShowComments((s) => ({ ...s, [postId]: !s[postId] }));
+  async function toggleComments(postId) {
+    const willShow = !showComments[postId];
+    if (willShow) {
+      // fetch comments from server
+      try {
+        const resp = await axios.get(`/api/posts/${postId}/comments`);
+        const comments = (resp.data?.data?.comments || []).map(c => ({ id: c.comment_id, author: c.user.username, text: c.text, time: c.created_at }));
+        setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, comments } : p));
+      } catch (err) {
+        console.error('Failed to load comments', err.response?.data || err.message || err);
+      }
+    }
+    setShowComments((s) => ({ ...s, [postId]: willShow }));
   }
-  function addComment(postId) {
+
+  async function addComment(postId) {
     const text = (commentInput[postId] || '').trim();
     if (!text) return;
-    const newComment = { id: Date.now(), author: 'あなた', text, time: '今' };
-    setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, comments: [...p.comments, newComment] } : p));
+    const currentUserId = ctxUserId || window.localStorage.getItem('userId') || null;
+    if (!currentUserId) {
+      alert('ユーザーが設定されていません。コメントするにはアカウントを作成/参加してください。');
+      return;
+    }
+    // optimistic local update (show immediately)
+    const tempComment = { id: `temp-${Date.now()}`, author: 'あなた', text, time: '今' };
+    setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, comments: [...(p.comments || []), tempComment] } : p));
     setCommentInput((c) => ({ ...c, [postId]: '' }));
     setShowComments((s) => ({ ...s, [postId]: true }));
+
+    try {
+      const resp = await axios.post(`/api/posts/${postId}/comments`, { user_id: currentUserId, text });
+      const created = resp.data?.data?.comment;
+      const user = resp.data?.data?.user;
+      const formatted = created ? { id: created.comment_id, author: user?.username || 'あなた', text: created.text, time: created.created_at } : null;
+      if (formatted) {
+        setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, comments: [...(p.comments || []).filter(c => !String(c.id).startsWith('temp-')), formatted] } : p));
+      }
+    } catch (err) {
+      console.error('Failed to post comment', err.response?.data || err.message || err);
+      alert('コメントの送信に失敗しました。');
+      // rollback optimistic temp comment
+      setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, comments: (p.comments || []).filter(c => !String(c.id).startsWith('temp-')) } : p));
+    }
   }
   // --- ここまで ---
 
@@ -215,6 +338,11 @@ export default function TimelinePage() {
               </div>
             </div>
             <div style={{ whiteSpace: 'pre-wrap' }}>{p.text}</div>
+            {p.image_url && (
+              <div style={{ marginTop: 8 }}>
+                <img src={p.image_url} alt="post" style={{ width: '100%', borderRadius: 8 }} />
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'center' }}>
               <button onClick={() => toggleLike(p.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: p.liked ? 'var(--color-primary)' : 'inherit' }}>❤️ {p.likes}</button>
               <button onClick={() => toggleComments(p.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>💬 {p.comments.length}</button>

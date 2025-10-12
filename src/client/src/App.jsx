@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Outlet, Link, useNavigate } from 'react-router-dom';
+import './components/layouts/FooterInline.css';
 import LoginPage from './pages/auth/LoginPage';
 import CreateFamilyPage from './pages/family/CreateFamilyPage';
 import JoinFamilyPage from './pages/family/JoinFamilyPage';
@@ -27,43 +28,50 @@ function MainLayout() {
   return (
     <div>
       <Outlet />
-      <nav style={footerStyle}>
-        <div style={{ maxWidth: 720, margin: '0 auto', display: 'flex', justifyContent: 'space-around', alignItems: 'center', padding: '8px 0' }}>
-          <div onClick={goHome} style={{ textDecoration: 'none', color: 'inherit', cursor: 'pointer' }}>
-            <div style={{ textAlign: 'center' }}>
-              <div>🏠</div>
-              <div style={{ fontSize: 12 }}>ホーム</div>
-            </div>
+      <nav className="footer-inline">
+        <div className="footer-inline-container">
+          <div className="nav-slot slot1">
+            <button className="nav-item" onClick={goHome} aria-label="ホームへ移動">
+              <div className="nav-item-icon">🏠</div>
+              <div className="nav-item-label">ホーム</div>
+            </button>
           </div>
-          <Link to="/game" style={{ textDecoration: 'none', color: 'inherit' }}>
-            <div style={{ textAlign: 'center' }}>
-              <div>🎮</div>
-              <div style={{ fontSize: 12 }}>ゲーム</div>
-            </div>
-          </Link>
-          <div onClick={goCreatePost} style={{ textDecoration: 'none', color: 'inherit', cursor: 'pointer' }}>
-            <div style={{ width: 56, height: 56, borderRadius: 28, background: 'var(--color-primary, #007bff)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: -24, boxShadow: '0 4px 10px rgba(0, 123, 255, 0.4)' }}>
-              <div style={{ color: 'white', fontSize: 28 }}>＋</div>
-            </div>
+
+          <div className="nav-slot slot2">
+            <Link to="/game" className="nav-link" aria-label="ゲームへ">
+              <div className="nav-item">
+                <div className="nav-item-icon">🎮</div>
+                <div className="nav-item-label">ゲーム</div>
+              </div>
+            </Link>
           </div>
-          <div
-            onClick={() => {
-              if (userId) navigate(`/profile/${userId}`);
-              else navigate('/profile');
-            }}
-            style={{ textDecoration: 'none', color: 'inherit', cursor: 'pointer' }}
-          >
-            <div style={{ textAlign: 'center' }}>
-              <div>👤</div>
-              <div style={{ fontSize: 12 }}>プロフィール</div>
-            </div>
+
+          <div className="nav-slot slot3">
+            <button className="add-button" onClick={goCreatePost} aria-label="投稿を作成">＋</button>
           </div>
-          <Link to="/game/roulette" style={{ textDecoration: 'none', color: 'inherit' }}>
-            <div style={{ textAlign: 'center' }}>
-              <div>🎡</div>
-              <div style={{ fontSize: 12 }}>ルーレット</div>
-            </div>
-          </Link>
+
+          <div className="nav-slot slot4">
+            <button
+              className="nav-item"
+              onClick={() => {
+                if (userId) navigate(`/profile/${userId}`);
+                else navigate('/profile');
+              }}
+              aria-label="プロフィールへ"
+            >
+              <div className="nav-item-icon">👤</div>
+              <div className="nav-item-label">プロフィール</div>
+            </button>
+          </div>
+
+          <div className="nav-slot slot5">
+            <Link to="/game/roulette" className="nav-link" aria-label="ルーレットへ">
+              <div className="nav-item">
+                <div className="nav-item-icon">🎲</div>
+                <div className="nav-item-label">サイコロ</div>
+              </div>
+            </Link>
+          </div>
         </div>
       </nav>
     </div>

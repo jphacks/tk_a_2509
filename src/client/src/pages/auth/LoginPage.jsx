@@ -79,7 +79,7 @@ function LoginPage() {
             </svg>
           </div>
 
-          <h1 style={{ margin: '6px 0 6px 0', fontSize: '22px', color: 'white' }}>FamilyConnect</h1>
+          <h1 style={{ margin: '6px 0 6px 0', fontSize: '30px', color: 'white' }}>おかえりすごろく</h1>
           <div style={subtitle}>家族をつなぐ、思い出をつむぐ</div>
 
           <div style={whiteButtonWrapper}>

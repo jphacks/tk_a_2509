@@ -118,6 +118,8 @@ export default function JoinFamilyPage() {
     }
   }
 
+
+
   const onEmojiClick = (emojiObject) => {
     setAvatar(emojiObject.emoji); // 選択された絵文字をアバターとして設定
     setShowPicker(false);        // ピッカーを非表示にする
@@ -126,11 +128,15 @@ export default function JoinFamilyPage() {
   return (
     <div style={containerStyle}>
       <div style={headerStyle}>
-  <div style={{ width: 28 }} />
-  <div style={{ flex: 1, textAlign: 'center', fontWeight: 700 }}>家族に参加</div>
+        <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer' }}>←</button>
+       
         <div style={{ width: 32 }} />
       </div>
-
+      <div style={{ margin: '20px 0 40px' }}>
+      <div style={titleStyle}>家族に参加しよう</div>
+      <div style={subtitleStyle}>家族IDを入力して、<br />
+あなたの家族グループに参加してください</div>
+      </div>
       <div style={iconCircle}>
         <div 
           style={{ fontSize: '42px', padding: '16px' }} // アイコン本体の表示
@@ -157,9 +163,11 @@ export default function JoinFamilyPage() {
         )}
       </div>
 
-      <div style={titleStyle}>家族に参加しよう</div>
-      <div style={subtitleStyle}>家族IDを入力して、<br />
-あなたの家族グループに参加してください</div>
+      <div style={{ textAlign: 'center', fontSize: 12, color: '#666', marginTop: 10, marginBottom: 20 }}>
+        プロフィールアイコンをタップして変更
+      </div>
+
+
 
       <div>
         <div style={sectionLabel}>家族ID</div>

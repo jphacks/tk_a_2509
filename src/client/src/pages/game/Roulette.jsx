@@ -32,10 +32,10 @@ function GameRoulettePage() {
 
     return (
       <div style={{ textAlign: 'center', padding: '20px' }}>
-        <h1>ルーレット</h1>
-        
-        {/* ★★★ ルーレット表示領域を簡略化と色付け ★★★ */}
-        <div style={{ 
+        <h1>サイコロ</h1>
+
+        {/* ★★★ サイコロ表示領域を簡略化と色付け ★★★ */}
+        <div style={{
           fontSize: '100px',
           fontWeight: 'bold',
           // ① 回転中はランダムな色、停止後は固定の色
@@ -57,7 +57,7 @@ function GameRoulettePage() {
           {displayValue}
         </div>
         
-        {isRolling && <p style={{ color: displayColor }}>回転中...</p>}
+        {isRolling && <p style={{ color: displayColor }}>...</p>}
         
         {/* 停止後の最終結果表示 */}
         {result && <h2 style={{ color: '' }}>出た目: {result}</h2>}
@@ -67,7 +67,7 @@ function GameRoulettePage() {
           disabled={isRolling}
           style={{ padding: '15px', fontSize: '20px', marginTop: '30px' ,border: 'white'}}
         >
-          {isRolling ? '決定中...' : 'ルーレットを回す'}
+          {isRolling ? '...' : 'サイコロを振る'}
         </button>
       </div>
     );

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 // ⚠️ 注意: この環境では react-router-dom の useNavigate は動作しないため、
 // 実際の挙動はコンソールログで確認するか、ご自身の環境に組み込んでください。
 import { useNavigate } from 'react-router-dom'; 
 import { useFamily } from '../contexts/FamilyContext';
+import { supabase } from '../../supabaseClient';
 import axios from 'axios';
 
 // アイコン用のライブラリとしてLucide Reactを想定
@@ -64,7 +65,7 @@ export default function PostCreatePage() {
     };
 
     // 投稿文字数制限
-    const MAX_LENGTH = 280;
+    const MAX_LENGTH = 500;
     const remainingChars = MAX_LENGTH - text.length;
     
     // ⭐ 画像ファイル選択ハンドラー
@@ -77,6 +78,52 @@ export default function PostCreatePage() {
             setSelectedFile(null);
             setPreviewUrl(null);
         }
+    };
+
+    // Supabase storage にアップロードして公開URLを返す
+    const uploadImageToSupabase = async (file) => {
+        if (!file) return null;
+        // ファイル名をユニークにする
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${Date.now()}_${Math.random().toString(36).slice(2,8)}.${fileExt}`;
+        const filePath = fileName;
+
+        // Debug log: file meta
+        try {
+            console.log('Uploading file to Supabase', { name: file.name, size: file.size, type: file.type, filePath });
+        } catch (e) {
+            console.log('Uploading file (could not read meta)', e);
+        }
+
+        // アップロード
+        const { data: uploadData, error: uploadError } = await supabase.storage.from('post_image').upload(filePath, file, { cacheControl: '3600', upsert: false });
+        console.log('supabase upload result', { uploadData, uploadError });
+        if (uploadError) {
+            console.error('Supabase upload error', uploadError);
+            throw uploadError;
+        }
+
+        // 公開URLを取得する (互換性のためいくつかの形を試す)
+        let publicUrl = null;
+        try {
+            const publicRes = supabase.storage.from('post_image').getPublicUrl(filePath);
+            // すぐに値が取れる場合と Promise を返す場合があるため両方処理
+            const maybe = publicRes?.then ? await publicRes : publicRes;
+            publicUrl = maybe?.data?.publicUrl || maybe?.publicURL || maybe?.public_url || null;
+            console.log('getPublicUrl result', publicUrl, maybe);
+        } catch (e) {
+            console.warn('getPublicUrl error', e);
+        }
+
+        // もし publicUrl が取れなければ、Supabase URL を組み立てる（パブリックバケット前提）
+        if (!publicUrl) {
+            const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
+            if (supabaseUrl) {
+                publicUrl = `${supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/post_image/${encodeURIComponent(filePath)}`;
+            }
+        }
+
+        return publicUrl;
     };
 
     // ⭐ 画像削除ハンドラー
@@ -113,12 +160,26 @@ export default function PostCreatePage() {
                 return;
             }
 
-            // 実際にサーバに送信
+            // 画像が選択されていれば Supabase にアップロードして公開URL を取得
+        let imageUrl = null;
+        if (selectedFile) {
+            try {
+                imageUrl = await uploadImageToSupabase(selectedFile);
+                console.log('uploaded image url', imageUrl);
+            } catch (err) {
+                console.error('Image upload failed', err);
+                alert('画像のアップロードに失敗しました。');
+                setIsPosting(false);
+                return;
+            }
+        }
+
+        // 実際にサーバに送信
         try {
             const payload = {
                 user_id: userId, // ユーザIDがない場合はサーバで404になる
                 text: text.trim(),
-                image_url: null
+                image_url: imageUrl
             };
             const resp = await axios.post('/api/posts', payload, { headers: { 'Content-Type': 'application/json' } });
             console.log('post response', resp.data);
@@ -137,137 +198,74 @@ export default function PostCreatePage() {
 
     const isButtonDisabled = text.trim().length === 0 || remainingChars < 0;
 
+    // Debug: log supabase auth session/user on mount so we can see auth state in console
+    useEffect(() => {
+        (async () => {
+            try {
+                const sess = await supabase.auth.getSession();
+                console.log('DEBUG supabase.auth.getSession()', sess);
+                // If session exists but client doesn't have it set, set it explicitly (debug helper)
+                if (sess?.data?.session) {
+                    try {
+                        await supabase.auth.setSession({
+                            access_token: sess.data.session.access_token,
+                            refresh_token: sess.data.session.refresh_token
+                        });
+                        console.log('DEBUG: supabase.auth.setSession() called');
+                    } catch (e) {
+                        console.warn('DEBUG: supabase.auth.setSession failed', e);
+                    }
+                }
+
+                const user = await supabase.auth.getUser();
+                console.log('DEBUG supabase.auth.getUser()', user);
+            } catch (e) {
+                console.warn('DEBUG: supabase auth check failed', e);
+            }
+        })();
+    }, []);
+
     return (
-        <div className="flex flex-col h-screen" style={{ background: 'white' }}>
-            {/* ヘッダー (固定) */}
-            <header className="flex items-center justify-between p-3 border-b border-gray-100" style={{ padding: 12, borderBottom: '1px solid #eee' }}>
-                <div style={{ width: 28 }} />
-
-
-                {/* ⭐ 投稿ボタンのスタイルに marginLeft: 'auto' を追加して右端に寄せる */}
-                <button 
-                    onClick={handlePost} 
-                    disabled={isButtonDisabled || isPosting}
-                    style={{
-                        ...(isButtonDisabled || isPosting ? buttonDisabledStyle : buttonPrimaryStyle),
-                        marginLeft: 'auto' // ⬅️ これで右端に寄せる
-                    }}
-                >
-                    {isPosting ? '投稿中...' : '投稿'}
-                </button>
-
+        <div style={{ minHeight: '100vh', background: 'white', display: 'flex', flexDirection: 'column' }}>
+            {/* Header */}
+            <header style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', paddingTop: 'calc(12px + env(safe-area-inset-top))', borderBottom: '1px solid #eee' }}>
+                <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', fontSize: 16, cursor: 'pointer' }}>←</button>
+                <div style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontWeight: 700, pointerEvents: 'none' }}>新規投稿</div>
+                <button onClick={handlePost} disabled={isButtonDisabled || isPosting} style={{ ...(isButtonDisabled || isPosting ? buttonDisabledStyle : buttonPrimaryStyle) }}>{isPosting ? '投稿中...' : '投稿'}</button>
             </header>
 
-            {/* メインコンテンツ */}
-            <main className="flex flex-grow overflow-y-auto" style={{ flexGrow: 1, padding: '12px 0' }}>
-                <div style={{ display: 'flex', gap: 10, padding: '0 12px', width: '100%' }}>
-                    {/* テキスト入力エリア */}
-                    <div style={{ flexGrow: 1 }}>
-                        <textarea
-                            value={text}
-                            onChange={(e) => setText(e.target.value)}
-                            maxLength={MAX_LENGTH}
-                            placeholder="いま、どうしてる？（家族に共有しよう）"
-                            style={textareaStyle}
-                        />
-
-                        {/* 選択した絵文字のプレビュー */}
-                        {selectedEmoji && (
-                            <div style={{ fontSize: 36, margin: '8px 0', borderLeft: '3px solid #eee', paddingLeft: 8 }}>
-                                {selectedEmoji}
-                            </div>
-                        )}
-                        
-                        {/* ⭐ 画像プレビューの追加 */}
-                        {previewUrl && (
-                            <div style={{ 
-                                margin: '16px 0', 
-                                borderRadius: '12px', 
-                                overflow: 'hidden', 
-                                border: '1px solid #ddd',
-                                maxHeight: '300px',
-                                background: '#f9f9f9'
-                            }}>
-                                <img 
-                                    src={previewUrl} 
-                                    alt="プレビュー画像" 
-                                    style={{ 
-                                        width: '100%', 
-                                        height: 'auto', 
-                                        display: 'block',
-                                        objectFit: 'cover'
-                                    }} 
-                                />
-                            </div>
-                        )}
-                    </div>
+            {/* Content */}
+            <main style={{ flex: 1, padding: '16px', paddingBottom: 'calc(16px + env(safe-area-inset-bottom))', overflowY: 'auto' }}>
+                <div style={{ position: 'relative' }}>
+                    <div style={{ position: 'absolute', right: 0, top: 0, fontSize: 12, color: remainingChars < 10 ? 'red' : remainingChars < 50 ? 'orange' : '#888' }}>{text.length}/{MAX_LENGTH}</div>
+                    <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_LENGTH} placeholder="今何してる？家族に共有しよう" style={{ width: '100%', minHeight: 120, padding: 12, fontSize: 16, border: 'none', outline: 'none' }} />
                 </div>
+
+                {/* Photo add box */}
+                <div style={{ marginTop: 20 }}>
+                    <input key={fileInputKey} type="file" accept="image/png, image/jpeg, image/gif" onChange={handleFileChange} style={{ display: 'none' }} id="image-upload" />
+                    <label htmlFor="image-upload" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: '1px dashed #ddd', borderRadius: 8, padding: '12px 16px', color: '#666', cursor: 'pointer' }}>
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                            <span style={{ fontSize: 16 }}>🖼️</span>
+                            <span>写真を追加</span>
+                        </div>
+                        <span style={{ fontSize: 20, color: '#999' }}>＋</span>
+                    </label>
+                </div>
+
+                {/* preview */}
+                {previewUrl && (
+                    <div style={{ marginTop: 16, borderRadius: 12, overflow: 'hidden', border: '1px solid #ddd' }}>
+                        <img src={previewUrl} alt="preview" style={{ width: '100%', display: 'block' }} />
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: 8 }}>
+                            <button onClick={handleRemoveImage} style={{ background: '#f8d7da', border: '1px solid #f5c6cb', borderRadius: 6, padding: '4px 8px' }}>削除</button>
+                        </div>
+                    </div>
+                )}
             </main>
 
-            {/* フッター (文字数とオプション) */}
-            <footer className="border-t border-gray-100 p-3" style={{ borderTop: '1px solid #eee', padding: 12 }}>
-                <div className="flex items-center justify-between">
-                    {/* オプションボタン (絵文字選択と画像添付) */}
-                    <div className="flex gap-4">
-                        {/* ⭐ ファイル選択用の隠しinput要素 */}
-                        <input
-                            key={fileInputKey} // Keyでリセットを可能にする
-                            type="file"
-                            accept="image/png, image/jpeg, image/gif"
-                            onChange={handleFileChange}
-                            style={{ display: 'none' }}
-                            id="image-upload" // ラベルと紐づけるID
-                        />
-                        
-                        {/* ⭐ ファイル選択をトリガーするボタン (labelを使用) */}
-                        <label
-                            htmlFor="image-upload"
-                            style={{ 
-                                background: 'none', 
-                                border: 'none', 
-                                fontSize: 24, 
-                                cursor: 'pointer', 
-                                padding: 0, 
-                                // 画像が選択されている場合は色が濃くなる
-                                opacity: selectedFile ? 1 : 0.6 
-                            }}
-                            aria-label="画像を追加"
-                        >
-                            🖼️
-                        </label>
-
-                        {/* ⭐ 選択済みの画像を削除するボタン */}
-                        {selectedFile && (
-                            <button
-                                onClick={handleRemoveImage}
-                                style={{ 
-                                    background: '#f8d7da', 
-                                    color: '#721c24',
-                                    border: '1px solid #f5c6cb', 
-                                    borderRadius: '50%',
-                                    width: '30px',
-                                    height: '30px',
-                                    lineHeight: '1',
-                                    fontSize: '18px', 
-                                    cursor: 'pointer', 
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    padding: 0
-                                }}
-                                aria-label="画像を削除"
-                            >
-                                &times;
-                            </button>
-                        )}
-                    </div>
-
-                    {/* 文字数カウンター */}
-                    <div style={{ fontSize: 14, color: remainingChars < 10 ? 'red' : remainingChars < 50 ? 'orange' : '#888' }}>
-                        {remainingChars}
-                    </div>
-                </div>
-            </footer>
+            {/* Spacer for footer / safe-area */}
+            <div style={{ height: 'calc(12px + env(safe-area-inset-bottom))' }} />
         </div>
     );
 }

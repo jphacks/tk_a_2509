@@ -1,0 +1,95 @@
+.footer-inline {
+  position: fixed;
+  bottom: 6px; /* 全体を少し上に上げる */
+  left: 0;
+  right: 0;
+  background: var(--color-bg, white);
+  border-top: 1px solid var(--color-surface, #eee);
+  z-index: 1000;
+}
+
+.footer-inline-container {
+  max-width: 720px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr); /* 5 equal slots for perfect symmetry */
+  align-items: center;
+  padding: 8px 12px;
+  height: 64px;
+  box-sizing: border-box;
+}
+
+.nav-item, .nav-link .nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--color-muted, gray);
+  background: transparent;
+  border: none;
+  padding: 6px 8px;
+  min-width: 48px; /* slightly smaller so labels fit better */
+  cursor: pointer;
+  font-family: inherit;
+  transform: translateY(-6px); /* 投稿ボタン以外を少し上に上げる */
+  transition: transform 0.15s ease;
+}
+
+.nav-item:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0,123,255,0.12);
+  border-radius: 8px;
+}
+
+.nav-item-icon {
+  font-size: 24px;
+}
+
+.nav-item-label {
+  font-size: 12px;
+  white-space: nowrap; /* 折り返さない */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  max-width: 72px; /* ラベルの最大幅を確保して省略 */
+}
+
+/* remove link default underline and inherit color */
+.nav-link { text-decoration: none; color: inherit; }
+.nav-link:visited, .nav-link:hover, .nav-link:active { text-decoration: none; color: inherit; }
+
+.add-button {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-primary, #ff8c00);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.18);
+  margin-top: -34px; /* float above the bar（少し高く） */
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  z-index: 1100;
+  justify-self: center; /* center in middle grid column */
+}
+
+/* Groups to keep left/right items balanced without being affected by centered button */
+.nav-slot { display: flex; align-items: center; justify-content: center; }
+.slot1, .slot2, .slot4, .slot5 { justify-content: center; }
+.slot3 { justify-content: center; }
+
+/* On narrow screens reduce label size and spacing */
+@media (max-width: 420px) {
+  .nav-item-label { font-size: 11px; }
+  .nav-item { min-width: 48px; }
+  .footer-inline-container { padding: 6px calc(10px + 28px); }
+}
+
+/* iOS safe area */
+@supports(padding: max(0px)) {
+  .footer-inline { padding-bottom: env(safe-area-inset-bottom); }
+}
