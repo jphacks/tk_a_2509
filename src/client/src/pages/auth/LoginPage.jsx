@@ -1,113 +1,98 @@
-// client/src/pages/LoginPage.jsx (修正)
+// client/src/components/layouts/FooterNav.jsx (最終修正版)
 
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import LoginForm from '../../components/features/Auth/LoginForm'; // 作成したLoginFormをインポート
-import Button from '../../components/ui/Button'; // Button コンポーネントをインポート
 
-function LoginPage() {
-  const pageStyle = {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    minHeight: '100vh',
-    backgroundColor: '#F08080'
-  };
+const navItems = [
+  { icon: '🏠', label: 'ホーム', path: '/timeline' },
+  { icon: '🎮', label: 'ゲーム', path: '/game/list' },
+  { icon: '👤', label: 'プロフィール', path: '/profile' },
+  { icon: '🎡', label: 'ルーレット', path: '/game/roulette' },
+];
 
-  const cardStyle = {
-    width: '94%',
-    maxWidth: '360px',
-    background: '#F08080',
-    padding: '28px',
-    borderRadius: '12px',
-    color: 'white'
-  };
-
-  const logoCircle = {
-    width: '74px',
-    height: '74px',
-    borderRadius: '50%',
-    background: 'white',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    margin: '0 auto 12px auto'
-  };
-
-  const subtitle = {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: '13px',
-    marginTop: '6px',
-    marginBottom: '18px'
-  };
-
-  const whiteButtonWrapper = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
-    marginBottom: '12px',
-    alignItems: 'center'
-  };
-
-  const controlWidth = {
-    width: '86%',
-    maxWidth: '320px',
-    margin: '0 auto'
-  };
-
-  const divider = {
-    height: '1px',
-    background: 'rgba(255,255,255,0.2)',
-    margin: '14px 0'
-  };
-
-  const smallText = {
-    fontSize: '12px',
-    color: 'rgba(255,255,255,0.9)',
-    margin: '10px 0'
-  };
-
-  // グループID入力と赤いログインボタンを内製して単純に実装
-  return (
-    <div style={pageStyle}>
-      <div style={cardStyle}>
-
-        <div style={{ textAlign: 'center', marginTop: '14px' }}>
-          <div style={logoCircle}>
-            {/* シンプルなアイコンの代替テキスト */}
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="#F08080" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" fill="#F08080"/>
-            </svg>
-          </div>
-
-          <h1 style={{ margin: '6px 0 6px 0', fontSize: '22px', color: 'white' }}>FamilyConnect</h1>
-          <div style={subtitle}>家族をつなぐ、思い出をつむぐ</div>
-
-          <div style={whiteButtonWrapper}>
-            {/** navigate を使って各ページへ遷移 */}
-            <LoginButtons />
-          </div>
-            </div>
-          </div>
-        </div>
-  );
-}
-
-function LoginButtons() {
+function FooterNav() {
   const navigate = useNavigate();
+
+  const navStyle = {
+    position: 'fixed',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    background: 'var(--color-bg)',
+    borderTop: '1px solid var(--color-surface)',
+    zIndex: 1000,
+  };
+
+  const containerStyle = {
+    maxWidth: '720px',
+    margin: '0 auto',
+    display: 'flex',
+    justifyContent: 'space-evenly', // ★ 変更
+    alignItems: 'center',
+    padding: '8px 0',
+  };
+
+  const navItemBaseStyle = {
+    // flex: '1' を削除
+    textAlign: 'center',
+    padding: '4px 0',
+    cursor: 'pointer',
+    color: 'var(--color-muted)',
+    transition: 'color 0.2s',
+  };
+
+  const addButtonCircleStyle = {
+    width: '56px',
+    height: '56px',
+    borderRadius: '50%',
+    background: 'var(--color-primary)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: '-24px',
+    boxShadow: '0 4px 10px rgba(0,0,0,0.15)',
+    cursor: 'pointer',
+    flexShrink: 0,
+  };
+
+  const handleNavigate = (path) => {
+    navigate(path);
+  };
+
   return (
-    <>
-      <div style={{ width: '86%', maxWidth: '320px', margin: '0 auto' }}>
-        <Button type="outline" onClick={() => navigate('/create-family')}>
-          家族グループを作る
-        </Button>
+    <nav style={navStyle}>
+      <div style={containerStyle}>
+        {navItems.slice(0, 2).map(item => (
+          <div
+            key={item.path}
+            style={navItemBaseStyle}
+            onClick={() => handleNavigate(item.path)}
+          >
+            <div>{item.icon}</div>
+            <div style={{ fontSize: '0.75rem' }}>{item.label}</div>
+          </div>
+        ))}
+        
+        <div
+          style={addButtonCircleStyle}
+          onClick={() => handleNavigate('/post/create')}
+        >
+          <div style={{ color: 'var(--color-bg)', fontSize: '28px' }}>＋</div>
+        </div>
+
+        {navItems.slice(2).map(item => (
+          <div
+            key={item.path}
+            style={navItemBaseStyle}
+            onClick={() => handleNavigate(item.path)}
+          >
+            <div>{item.icon}</div>
+            <div style={{ fontSize: '0.75rem' }}>{item.label}</div>
+          </div>
+        ))}
       </div>
-      <div style={{ width: '86%', maxWidth: '320px', margin: '0 auto' }}>
-        <Button type="secondary" onClick={() => navigate('/join-family')}>
-          グループに参加する
-        </Button>
-      </div>
-    </>
+    </nav>
   );
 }
 
-export default LoginPage;
+export default FooterNav;

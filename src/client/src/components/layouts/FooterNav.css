@@ -1,0 +1,61 @@
+/* src/components/layouts/FooterNav.css (最終修正版) */
+
+.footer-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--color-bg, white);
+  border-top: 1px solid var(--color-surface, #eee);
+  z-index: 1000;
+}
+
+.footer-nav-container {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  padding: 8px 0;
+  height: 60px;
+}
+
+/* 各ナビゲーションアイテム */
+.nav-item {
+  /* ★★★ この一行を追加してください ★★★ */
+  flex: 1; /* 利用可能なスペースを均等に分け合う */
+
+  text-align: center;
+  padding: 4px 0;
+  cursor: pointer;
+  color: var(--color-muted, gray);
+  transition: color 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-item-icon {
+  font-size: 24px;
+}
+
+.nav-item-label {
+  font-size: 0.75rem;
+}
+
+.add-button {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-primary, orange);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -30px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  cursor: pointer;
+  flex-shrink: 0; /* このボタンは flex: 1 の影響を受けないようにする */
+  color: var(--color-bg, white);
+  font-size: 28px;
+}

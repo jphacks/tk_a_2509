@@ -1,68 +1,113 @@
-import { useNavigate, useParams } from 'react-router-dom';
+// client/src/pages/ProfilePage.jsx
 
-export default function ProfilePage() {
+import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+
+// このページ専用の投稿コンポーネント
+function Post({ post, onLike, onComment }) {
+  const [showCommentInput, setShowCommentInput] = useState(false);
+  const [newCommentText, setNewCommentText] = useState('');
+
+  const handlePostComment = () => {
+    onComment(post.id, newCommentText);
+    setNewCommentText('');
+    setShowCommentInput(false);
+  };
+  
+  const postContainerStyle = { display: 'flex', padding: '12px 16px', borderBottom: '1px solid #eee' };
+  const avatarContainerStyle = { marginRight: '12px' };
+  const postAvatarStyle = { width: '48px', height: '48px', borderRadius: '50%', background: '#f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' };
+  const contentContainerStyle = { flex: 1 };
+  const postHeaderStyle = { display: 'flex', alignItems: 'center', gap: '8px' };
+  const authorNameStyle = { fontWeight: 'bold' };
+  const timestampStyle = { color: '#555' };
+  const postBodyStyle = { marginTop: '4px', whiteSpace: 'pre-wrap' };
+  const postActionsStyle = { display: 'flex', justifyContent: 'space-around', marginTop: '12px' };
+  const actionButtonStyle = { background: 'none', border: 'none', cursor: 'pointer', color: '#555', fontSize: '16px', padding: '4px', display: 'flex', alignItems: 'center', gap: '6px' };
+  const likedButtonStyle = { ...actionButtonStyle, color: '#E1306C', fontWeight: 'bold' };
+  const commentInputContainerStyle = { display: 'flex', gap: '8px', marginTop: '10px' };
+  const commentInputStyle = { flex: 1, border: '1px solid #ccc', borderRadius: '16px', padding: '8px 12px', fontSize: '14px' };
+  const commentPostButtonStyle = { background: '#007aff', color: 'white', border: 'none', borderRadius: '16px', padding: '0 16px', cursor: 'pointer', fontWeight: 'bold' };
+  
+  return (
+    <div style={postContainerStyle}>
+      <div style={avatarContainerStyle}><div style={postAvatarStyle}>{post.author.avatar}</div></div>
+      <div style={contentContainerStyle}>
+        <div style={postHeaderStyle}><span style={authorNameStyle}>{post.author.name}</span><span style={timestampStyle}>· {post.timestamp}</span></div>
+        <div style={postBodyStyle}>{post.text}</div>
+        <div style={postActionsStyle}>
+          <button onClick={() => onLike(post.id)} style={post.liked ? likedButtonStyle : actionButtonStyle}><span>❤️</span><span>{post.likes}</span></button>
+          <button onClick={() => setShowCommentInput(!showCommentInput)} style={actionButtonStyle}><span>💬</span><span>{post.comments.length}</span></button>
+        </div>
+        {showCommentInput && (
+          <div style={commentInputContainerStyle}>
+            <input type="text" style={commentInputStyle} placeholder="コメントを追加..." value={newCommentText} onChange={(e) => setNewCommentText(e.target.value)} />
+            <button style={commentPostButtonStyle} onClick={handlePostComment}>投稿</button>
+          </div>
+        )}
+        {post.comments.length > 0 && (
+          <div style={{ marginTop: '12px' }}>
+            {post.comments.map(c => <div key={c.id} style={{fontSize: '14px'}}><strong style={{marginRight: '6px'}}>{c.author}</strong>{c.text}</div>)}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ProfilePage({ posts, setPosts }) {
   const navigate = useNavigate();
-  const { userId } = useParams();
+  
+  // 自分のプロフィール情報（固定）
+  const myProfile = { name: 'ママ', role: 'お母さん', avatarUrl: '👩‍🦰' };
+  const myPosts = posts.filter(post => post.author.name === myProfile.name);
 
-  // ダミーのユーザーデータ（本来は API から取得）
-  const userMap = {
-    papa: { name: '田中太郎', role: 'お父さん', posts: 248, photos: 156, joined: '2年' },
-    mama: { name: '田中花子', role: 'お母さん', posts: 120, photos: 80, joined: '1年' },
-    taro: { name: 'たろう', role: '子ども', posts: 34, photos: 12, joined: '1年未満' },
-    hanako: { name: 'はなこ', role: '子ども', posts: 18, photos: 5, joined: '半年' }
+  const handleLike = (postId) => {
+    setPosts(posts.map(p => p.id === postId ? { ...p, liked: !p.liked, likes: p.liked ? p.likes - 1 : p.likes + 1 } : p));
+  };
+  
+  const handleComment = (postId, text) => {
+    if (text.trim() === '') return;
+    const newComment = { id: Date.now(), author: '自分', text };
+    setPosts(posts.map(p => p.id === postId ? { ...p, comments: [...p.comments, newComment] } : p));
   };
 
-  const user = userId ? (userMap[userId] || { name: userId, role: '', posts: 0, photos: 0, joined: '' }) : { name: 'ママ', role: 'お母さん', posts: 24, photos: 10, joined: '2024年1月' };
-
-  const header = {
-    background: 'var(--color-primary)',
-    color: 'white',
-    padding: '36px 16px 56px',
-    textAlign: 'center',
-    position: 'relative'
-  };
-
-  const avatarWrapper = {
-    width: 96,
-    height: 96,
-    borderRadius: '50%',
-    background: 'white',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    margin: '-56px auto 8px',
-    boxShadow: '0 6px 20px rgba(0,0,0,0.12)'
-  };
-
-  const nameStyle = { fontSize: 22, fontWeight: 700, marginTop: 6 };
-  const subStyle = { fontSize: 14, color: 'rgba(255,255,255,0.9)', marginTop: 6 };
-
-  const stats = { display: 'flex', justifyContent: 'center', gap: 12, marginTop: 12, fontSize: 12, color: 'rgba(255,255,255,0.95)' };
-
-  const body = { padding: '12px 16px 120px' };
+  const pageStyle = { background: '#f0f2f5', minHeight: '100vh', paddingBottom: '80px' };
+  const profileSectionStyle = { background: '#ff8a00', color: 'white', padding: '20px 16px 32px', position: 'relative', textAlign: 'center' };
+  const iconButtonStyle = { position: 'absolute', top: '20px', background: 'none', border: 'none', color: 'white', fontSize: '24px', cursor: 'pointer', padding: '8px' };
+  const backButtonStyle = { ...iconButtonStyle, left: '8px' };
+  const settingsButtonStyle = { ...iconButtonStyle, right: '8px' };
+  const avatarStyle = { width: 100, height: 100, borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '48px', margin: '16px auto 12px', boxShadow: '0 8px 25px rgba(0,0,0,0.2)', border: '4px solid white' };
+  const nameStyle = { fontSize: 24, fontWeight: 700, color: 'white' };
+  const roleStyle = { fontSize: 15, color: 'rgba(255,255,255,0.9)', marginTop: '4px' };
+  const statItemStyle = { textAlign: 'center', marginTop: '16px' };
+  const statValueStyle = { fontSize: 18, fontWeight: 700, color: 'white' };
+  const statLabelStyle = { fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: '2px' };
+  const postFeedContainerStyle = { background: 'white', borderRadius: '8px', margin: '16px', overflow: 'hidden', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' };
+  const feedHeaderStyle = { padding: '16px 16px', fontSize: '18px', fontWeight: 'bold', borderBottom: '1px solid #eee', backgroundColor: 'white' };
 
   return (
-    <div>
-      <header style={header}>
-        <button onClick={() => navigate(-1)} style={{ position: 'absolute', left: 12, top: 12, background: 'none', border: 'none', color: 'white', fontSize: 20 }}>←</button>
-        <button style={{ position: 'absolute', right: 12, top: 12, background: 'none', border: 'none', color: 'white', fontSize: 20 }}>⚙️</button>
-
-        <div style={avatarWrapper}>
-          <div style={{ fontSize: 36 }}>👩‍🦰</div>
+    <div style={pageStyle}>
+      <section style={profileSectionStyle}>
+        <button onClick={() => navigate('/timeline')} style={backButtonStyle}>←</button>
+        <button style={settingsButtonStyle}>⚙️</button>
+        <div style={avatarStyle}>{myProfile.avatarUrl}</div>
+        <div style={nameStyle}>{myProfile.name}</div>
+        <div style={roleStyle}>{myProfile.role}</div>
+        <div style={statItemStyle}>
+          <div style={statValueStyle}>{myPosts.length}</div>
+          <div style={statLabelStyle}>投稿</div>
         </div>
-
-        <div style={nameStyle}>ママ</div>
-        <div style={subStyle}>お母さん</div>
-
-        <div style={stats}>
-          <div>投稿数: <strong>24</strong></div>
-          <div>参加日: <strong>2024年1月</strong></div>
-        </div>
-      </header>
-
-      <main style={body}>
-        {/* コンテンツエリアは後で埋める（投稿リストや設定など） */}
-        <div style={{ height: 360, background: 'transparent' }} />
+      </section>
+      <main>
+        <section style={postFeedContainerStyle}>
+          <div style={feedHeaderStyle}>投稿</div>
+          {myPosts.length > 0 ? (
+            myPosts.map((post) => (<Post key={post.id} post={post} onLike={handleLike} onComment={handleComment} />))
+          ) : (
+            <div style={{padding: '24px', textAlign: 'center', color: '#888'}}>まだ投稿がありません。</div>
+          )}
+        </section>
       </main>
     </div>
   );
